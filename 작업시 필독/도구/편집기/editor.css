@@ -1,0 +1,122 @@
+/* ============================================================
+   비트 편집기 — 스타일시트
+   ------------------------------------------------------------
+   화별 편집기 HTML이 이 파일을 <link>로 불러 쓴다.
+   색은 전부 CSS 변수로 두고, 다크 모드에서 변수만 갈아끼운다.
+   ============================================================ */
+
+:root{
+  --bg:#f6f3ec;      /* 페이지 바탕 */
+  --panel:#fffdf8;   /* 카드·팝오버 바탕 */
+  --ink:#23211d;     /* 본문 글자 */
+  --dim:#6f6a60;     /* 보조 글자 */
+  --line:#ddd6c8;    /* 테두리 */
+  --accent:#8a3a2e;  /* 강조 (선택된 비트, 주요 버튼) */
+  --soft:#f0e4df;    /* 강조의 옅은 배경 */
+
+  /* 문체별 식별색 — 팝오버의 문체 라벨에 쓴다 */
+  --web:#8a3a2e;
+  --lano:#2f6b8f;
+  --hard:#4a4a52;
+}
+
+/* 뷰어의 테마 규칙과 동일하게, 다크는 변수만 재정의한다 */
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#16161a; --panel:#1e1e23; --ink:#e6e2da; --dim:#95908a;
+    --line:#33333c; --accent:#d98570; --soft:#2c2320;
+    --web:#d98570; --lano:#7ab5d6; --hard:#a8a8b4;
+  }
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:"Noto Sans KR",-apple-system,BlinkMacSystemFont,sans-serif;
+  line-height:1.9;
+}
+.wrap{max-width:46rem; margin:0 auto; padding:2rem 1.25rem 8rem}
+h1{font-family:"Noto Serif KR",serif; font-size:1.6rem; margin:0 0 .3rem}
+.sub{color:var(--dim); font-size:.85rem; margin:0 0 1.5rem}
+
+/* ---------- 상단 고정 툴바 ---------- */
+.bar{
+  position:sticky; top:0; z-index:20; background:var(--bg);
+  border-bottom:1px solid var(--line); padding:.75rem 0; margin-bottom:1.5rem;
+  display:flex; gap:.4rem; flex-wrap:wrap; align-items:center;
+}
+button{
+  font-family:inherit; font-size:.8rem; cursor:pointer; padding:.4rem .8rem;
+  border-radius:999px; border:1px solid var(--line);
+  background:var(--panel); color:var(--ink); transition:.15s;
+}
+button:hover{border-color:var(--accent); color:var(--accent)}
+button.solid{background:var(--accent); border-color:var(--accent); color:#fff}
+.barlabel{font-size:.75rem; color:var(--dim); margin-right:.2rem}
+.stat{margin-left:auto; font-size:.75rem; color:var(--dim)}  /* 글자 수·문체 구성 */
+
+/* ---------- 비트 (교체·수정·삭제의 단위) ---------- */
+.beat{
+  position:relative; border-left:3px solid transparent;
+  padding:.35rem 0 .35rem .85rem; margin:0 0 .5rem;
+  border-radius:0 .3rem .3rem 0; transition:.15s;
+}
+.beat:hover{background:var(--panel); border-left-color:var(--line)}
+.beat.sel{background:var(--panel); border-left-color:var(--accent)}   /* 팝오버 열린 상태 */
+.beat.edited{border-left-color:var(--lano)}                            /* 직접 수정됨 */
+.beat.deleted{opacity:.32}                                             /* 삭제 표시 */
+.beat.deleted .body{text-decoration:line-through; text-decoration-thickness:1px}
+
+/* 비트 이름표 — 평소엔 숨고 hover·선택 때만 보인다 */
+.tag{
+  position:absolute; right:.2rem; top:.35rem; font-size:.62rem;
+  letter-spacing:.08em; color:var(--dim); opacity:0; transition:.15s; user-select:none;
+}
+.beat:hover .tag, .beat.sel .tag{opacity:1}
+
+.body p{margin:0 0 1.1rem; font-size:1.02rem; word-break:keep-all}
+.body p:last-child{margin-bottom:.2rem}
+.body p.br{text-align:center; color:var(--dim); letter-spacing:.6em; margin:1.8rem 0}  /* *** 구분선 */
+
+/* 직접 수정 중 */
+.body[contenteditable="true"]{
+  outline:2px solid var(--lano); outline-offset:.5rem;
+  border-radius:.3rem; background:var(--bg);
+}
+
+/* ---------- 팝오버 (다른 문체 미리보기 + 교체) ---------- */
+.pop{
+  margin:.6rem 0 1.2rem; background:var(--panel);
+  border:1px solid var(--line); border-radius:.5rem; overflow:hidden;
+}
+.poptop{
+  display:flex; gap:.35rem; flex-wrap:wrap; align-items:center;
+  padding:.6rem .8rem; border-bottom:1px solid var(--line);
+}
+.poptop .t{font-size:.75rem; color:var(--dim); margin-right:auto}
+.opt{padding:.7rem .9rem; border-top:1px solid var(--line); cursor:pointer}
+.opt:first-of-type{border-top:none}
+.opt:hover{background:var(--soft)}
+.opt.on{background:var(--soft)}                    /* 현재 선택된 문체 */
+.opt .k{font-size:.68rem; letter-spacing:.1em; margin-bottom:.35rem; font-weight:700}
+.opt .k.web{color:var(--web)}
+.opt .k.lano{color:var(--lano)}
+.opt .k.hard{color:var(--hard)}
+.opt .k .cur{color:var(--dim); font-weight:400; letter-spacing:0}
+.opt p{margin:0 0 .5rem; font-size:.88rem; color:var(--ink); opacity:.85}
+.opt p:last-child{margin:0}
+
+/* ---------- 내보내기 대화상자 ---------- */
+dialog{
+  border:1px solid var(--line); border-radius:.6rem;
+  background:var(--panel); color:var(--ink);
+  max-width:44rem; width:92%; padding:1.2rem;
+}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+textarea{
+  width:100%; height:24rem; font-family:ui-monospace,Menlo,monospace;
+  font-size:.78rem; line-height:1.7; background:var(--bg); color:var(--ink);
+  border:1px solid var(--line); border-radius:.4rem; padding:.8rem; resize:vertical;
+}
+.dlgbar{display:flex; gap:.4rem; margin-top:.7rem; align-items:center}
+.hint{font-size:.75rem; color:var(--dim)}

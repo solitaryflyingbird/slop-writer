@@ -1,0 +1,1597 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  교정지 틀 — 구조 지도
+  ==========================================================================
+  이 파일 하나가 페이지의 전부다. 생성기가 원고를 박아 넣고, 페이지는
+  자기 원본을 문자열로 품고 있다가 「보내기」 때 자기 새 판을 발행한다.
+  설계 근거는 「작업시 필독/소설 교정 아티팩트 — 작성 양식.md」.
+
+  --- 자리표시자 ------------------------------------------------------------
+  **이 주석에는 자리표시자를 한 글자도 그대로 적지 않는다.**
+  주석도 치환 대상이다. 여기서 두 번 당했다 — 이름을 적었더니 원고와 틀이
+  주석 자리에 통째로 박혀 파일이 429KB 에서 1.19MB 로 부풀었다.
+  그래서 아래는 전부 **이름을 풀어서** 적는다.
+
+  퍼센트로 감싼 여섯 — TITLE · SUB · STAMP · EPS · STYLE · IMGS(삽화)
+      생성기가 **틀을 심기 전에** 치운다. 코드 안에 통째로 써도 된다.
+
+  밑줄 둘로 감싼 둘 — STATE · TPL
+      생성기가 **틀을 심을 때** 치운다. 코드 안에서는 반드시 쪼개 쓴다.
+          const P_ST = "__ST" + "ATE__";
+      통째로 적으면 치환이 실행 코드까지 덮어써서 스크립트가 통째로 깨진다.
+
+  치환 순서는 상태 먼저, 틀 나중. 반대로 하면 자기복제가 깨진다.
+
+  --- 마크업 ----------------------------------------------------------------
+  <style>            :root 토큰 → 바 → 비트 → 칸 → 창 → 토스트
+  div.bar            머리. sticky
+    div.mode           교정 / 읽기
+    h1 .sub .stat      제목 · 판본 도장 · 지금 화 요약
+    #rcopy #copy       전문 복사 · 지침 복사
+    #styl              문체 수정 (창을 연다)
+    #upd               표시 지우기 — **발행하지 않는다**
+    #sug               수정 제안 — 칸마다 A·B·C 세 안을 달라고 건다 (2026-10-31)
+    #cmd               보낼 때 붙일 명령 (비우면 '수정', 고친 본문이 있으면 '확정'). 콘솔로 가는 짧은 알림에만 실린다
+    #send              클로드에게 보내기 — **유일한 api.publish** (doSend, 화면을 떠날 때 자동으로도 부른다)
+                       누를 때는 comments.sendToClaude 로 콘솔에 알림을 먼저 보내고 발행한다 (2026-10-28)
+    #fold              머리 접기
+    nav#tabs           화 탭
+  div.sheet
+    p.lede             도움말. 접으면 같이 숨는다
+    #doc               비트가 그려지는 곳
+  dialog#sdlg        문체 창 — 타입 1~6 · 지침 원문 · 지침 고치기(#gedit)
+  dialog#dlg         지침 복사 창 (클립보드가 막혔을 때의 대비)
+  div.toast
+
+  --- 비트 한 칸 ------------------------------------------------------------
+  section.beat[.cut][.open]
+    div.gut            번호 · 자수 · 증감
+    div.col
+      div.hd           제목 + 딱지(지침 / 고침 / 문체 n / 삭제 / 보냄)
+      div.body         문단. .peekable 이면 꾹 눌러 고치기 전을 본다
+      div.panel        지침 · 고친 본문 · 단추 넷 (열렸을 때만)
+
+  --- 스크립트 순서 ---------------------------------------------------------
+  1 상수      TEMPLATE · EPS · IMGS · STYLE · LV(문체 타입 정의) · lvOf · T6(문체 6 검사)
+  2 상태      STATE · STAMP 로 옛 표시 버리기 · save()
+  3 저장 열쇠 unified-proof-v2(표시, 판본에 묶임)
+              — 판본이 바뀌면 버리되, 안 보낸 표시는 비트 지문이 같으면 살린다 (2026-11-04)
+              unified-proof-mode(보기 방식)  unified-proof-fold(접힘)
+              **뒤의 둘은 판본과 무관하다. 취향이지 원고가 아니다.**
+  4 도우미    S · esc · ep · nchar · lenOf · curLen · marked
+  5 그리기    tabs() · render() · paint()
+  6 보고      report()  — 보내기와 지침 복사가 같은 글을 쓴다
+  7 발행      buildDoc() · #send
+  8 기능      전문 복사 · 머리 접기 · 문체 수정 · 표시 지우기
+
+  --- 손대기 전에 -----------------------------------------------------------
+  * 살아 있는 발행 지점은 **정확히 하나**여야 한다 (#send)
+        grep -o 'api[.]publish(' 교정지.html | wc -l      # 2 — 살아 있는 것 1 + 틀 안 1
+    괄호까지 세는 것이 중요하다. 그냥 이름만 세면 주석에 적은 말까지 걸린다.
+  * 고칠 때는 앵커가 유일한지 먼저 센다  s.count(a) == 1
+  * 고치고 나면 생성기를 돌린다. 문법 검사와 DOM 스텁 실행이 거기 붙어 있다
+-->
+<title>%TITLE%</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700&family=Noto+Sans+KR:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --paper:#e7e9e5; --card:#f1f2ef; --ink:#15181a; --dim:#666d6a; --faint:#8d938f;
+  --rule:#c7ccc6; --hair:#d8dcd7; --accent:#2e5b5e; --accent-soft:#2e5b5e1f;
+  --mark:#9e4a32; --mark-soft:#9e4a3218; --sent:#4a6b32; --sent-soft:#4a6b3218;
+  --done:#2f5db0; --done-soft:#2f5db01c;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#131618; --card:#1a1e20; --ink:#dfe3e0; --dim:#8f9793; --faint:#6d7570;
+  --rule:#2c3234; --hair:#242a2c; --accent:#6fa8a4; --accent-soft:#6fa8a422;
+  --mark:#c9705a; --mark-soft:#c9705a1f; --sent:#8fb96a; --sent-soft:#8fb96a1f;
+  --done:#7fa6ee; --done-soft:#7fa6ee22;
+}}
+:root[data-theme="dark"]{
+  --paper:#131618; --card:#1a1e20; --ink:#dfe3e0; --dim:#8f9793; --faint:#6d7570;
+  --rule:#2c3234; --hair:#242a2c; --accent:#6fa8a4; --accent-soft:#6fa8a422;
+  --mark:#c9705a; --mark-soft:#c9705a1f; --sent:#8fb96a; --sent-soft:#8fb96a1f;
+  --done:#7fa6ee; --done-soft:#7fa6ee22;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font-family:"Noto Sans KR",system-ui,sans-serif;line-height:1.85;-webkit-font-smoothing:antialiased}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+
+.bar{position:sticky;top:0;z-index:20;background:var(--paper);border-bottom:1px solid var(--rule);
+  padding:.8rem max(1.25rem,calc(50% - 30rem)) 0}
+.bar .top{display:flex;align-items:baseline;gap:.9rem;flex-wrap:wrap}
+.bar h1{font-family:"Noto Serif KR",serif;font-size:1.02rem;font-weight:700;margin:0;letter-spacing:-.01em}
+.bar .sub{font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--faint)}
+.sp{flex:1 1 auto;min-width:.5rem}
+/* 폰에서는 머리가 화면의 3분의 1을 먹는다. 접으면 자수 한 줄만 남는다.
+   화 탭과 도움말도 같이 접는다 — 읽는 동안 필요한 게 아니다. */
+#fold{padding:.28rem .6rem;line-height:1.2}
+/* 보낼 때 붙일 명령. 비우면 '수정', 표시한 비트에 고친 본문이 있으면 '확정' (2026-10-31). 콘솔 알림에만 실린다 (2026-10-28). */
+#cmd{width:6.2rem;font:inherit;font-size:.78rem;padding:.3rem .5rem;border-radius:.2rem;border:1px solid var(--rule);background:var(--card);color:var(--ink)}
+#cmd:focus{outline:none;border-color:var(--accent)}
+body.folded .bar .top > *{display:none}
+body.folded .bar .top > .stat,
+body.folded .bar .top > .sp,
+body.folded .bar .top > #fold{display:block}
+body.folded .bar nav{display:none}
+body.folded .bar{padding-bottom:.6rem}
+body.folded .sheet .lede{display:none}
+.stat{font-size:.76rem;color:var(--dim)}
+nav{display:flex;gap:.3rem;flex-wrap:wrap;padding:.7rem 0 .55rem}
+nav button{border-radius:999px;padding:.26rem .8rem;font-size:.78rem}
+nav button[aria-current="true"]{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+nav button[aria-current="true"]:hover{color:var(--paper);opacity:.9}
+button{font:inherit;font-size:.78rem;cursor:pointer;border-radius:.2rem;border:1px solid var(--rule);
+  background:var(--card);color:var(--ink);padding:.3rem .75rem;transition:border-color .12s,color .12s}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button.solid{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+button.solid:hover{opacity:.88;color:var(--paper)}
+button:disabled{opacity:.45;cursor:default}
+
+.sheet{max-width:62rem;margin:0 auto;padding:1.5rem 1.25rem 7rem}
+.lede{color:var(--dim);font-size:.85rem;max-width:36rem;margin:0 0 2rem;
+  padding-left:.9rem;border-left:2px solid var(--rule)}
+.lede b{color:var(--ink);font-weight:500}
+
+.beat{display:grid;grid-template-columns:3.2rem 1fr;gap:0 1.1rem;
+  border-top:1px solid var(--hair);padding:1.05rem 0}
+.beat:first-of-type{border-top:1px solid var(--rule)}
+.gut{font-size:.72rem;color:var(--faint);padding-top:.35rem;
+  display:flex;flex-direction:column;gap:.25rem;align-items:flex-start}
+.gut .n{font-size:.88rem;color:var(--dim)}
+.gut .d{color:var(--accent)}
+/* 고침이 붙은 비트는 번호를 붉게. 어디를 고쳤는지 훑어 찾기 쉽게. */
+.beat.fixed .gut .n{color:var(--mark);font-weight:700}
+/* 문체 수정에 고른 비트. 번호 칸 왼쪽에 초록 띠. 패널의 「문체 수정 선택」으로 켜고 끈다. */
+.beat.picked{box-shadow:inset 3px 0 0 var(--sent)}
+.beat.picked .gut .n{color:var(--sent);font-weight:700}
+/* 완성 체크 (2026-11-01 사용자). 번호를 파랗게 — 고침·고름 색보다 앞선다. 이 화 전체 문체 수정에서 빠진다. */
+.beat.done .gut .n{color:var(--done);font-weight:700}
+.hd .chk{display:inline-flex;align-items:center;gap:.3rem;font-size:.74rem;color:var(--dim);cursor:pointer;user-select:none}
+.hd .chk input{accent-color:var(--done);width:1rem;height:1rem;margin:0;cursor:pointer}
+.hd .chk.on{color:var(--done);font-weight:500}
+.hd button.ttlb{padding:.08rem .5rem;font-size:.72rem;line-height:1.4}
+.hd input.ttl{font-family:"Noto Serif KR",serif;font-size:.96rem;font-weight:500;flex:1 1 12rem;min-width:0;max-width:100%;
+  padding:.15rem .45rem;border:1px solid var(--accent);border-radius:.2rem;background:var(--paper);color:var(--ink)}
+.flag.done{background:var(--done-soft);color:var(--done)}
+/* 가장자리(번호 칸)를 누르면 제목을 누른 것처럼 패널이 열린다 (2026-10-23 사용자). */
+.gut.tap{cursor:pointer;user-select:none}
+/* 초고편집기 전용 — 번호 옆 < > 로 다른 판본의 대응 비트를 넘겨 본다. 보기만 한다 (2026-10-24).
+   대응표(비트마다 alt)는 초고편집기 빌드만 넣는다. 없으면 단추도 안 그린다. */
+.gut .alt{display:flex;align-items:center;gap:.2rem}
+.gut .alt button{padding:.05rem .4rem;font-size:.72rem;line-height:1.3}
+.body.alting{background:var(--accent-soft);border-radius:.2rem;box-shadow:0 0 0 .5rem var(--accent-soft)}
+.alt-tag{font-size:.63rem;letter-spacing:.1em;color:var(--accent);font-family:"IBM Plex Mono",monospace;margin:0 0 .55rem}
+.col{min-width:0}
+.hd{display:flex;align-items:baseline;gap:.55rem;flex-wrap:wrap;cursor:pointer;user-select:none;margin:0 0 .45rem}
+.hd h2{font-family:"Noto Serif KR",serif;font-size:.96rem;font-weight:500;margin:0;text-wrap:balance}
+.flag{font-size:.63rem;letter-spacing:.1em;text-transform:uppercase;padding:.08rem .4rem;
+  border-radius:.15rem;font-family:"IBM Plex Mono",monospace}
+.flag.note{background:var(--accent-soft);color:var(--accent)}
+.flag.cut{background:var(--mark-soft);color:var(--mark)}
+.flag.sent{background:var(--sent-soft);color:var(--sent)}
+.flag.styl{background:var(--sent-soft);color:var(--sent)}
+/* 수정 제안 (2026-10-31). 칸마다 클로드가 A·B·C 세 안을 넣고, 패널에서 넘겨 보며 하나를 고른다. */
+.flag.sug{background:var(--mark-soft);color:var(--mark)}
+.sugbox{display:flex;flex-direction:column;gap:.45rem;padding:.6rem .7rem;border:1px solid var(--rule);border-radius:.25rem;background:var(--paper)}
+.sugtabs{display:flex;gap:.3rem;align-items:center;flex-wrap:wrap}
+.sugtabs button{min-width:2.4rem}
+.sugtabs button[aria-current="true"]{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+.sugsum{font-size:.84rem;color:var(--ink);margin:0}
+.sugbody{border-left:2px solid var(--accent);padding-left:.75rem;max-height:46vh;overflow:auto}
+.sugbody p{margin:0 0 .6rem;font-size:.88rem;word-break:keep-all}
+#sdlg .note{font-size:.82rem;color:var(--dim);margin:0 0 .8rem}
+#sdlg .lv{display:flex;gap:.3rem;align-items:center;margin:0 0 .5rem;flex-wrap:wrap}
+#sdlg .lv button{min-width:2.4rem;text-align:center}
+#sdlg .lv button[aria-current="true"]{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+#sdlg .lvdesc{white-space:pre-line;font-size:.8rem;color:var(--ink);background:var(--accent-soft);
+  border-radius:.2rem;padding:.5rem .65rem;margin:0 0 .9rem;line-height:1.7}
+/* 문체 6 · 티 빼기 검사 결과. 6번을 골랐을 때만 보인다 (2026-10-31). */
+#sdlg .t6{white-space:pre-line;font-size:.78rem;color:var(--ink);background:var(--mark-soft);
+  border-left:3px solid var(--mark);border-radius:.2rem;padding:.5rem .65rem;margin:-.4rem 0 .9rem;line-height:1.7;
+  font-family:"IBM Plex Mono",monospace}
+/* 지침 고치기 (2026-12-02) — 포인트 전체 · 타입 하나하나를 이 교정지에서 고친다 */
+#sdlg [hidden]{display:none !important}   /* .row 의 display:flex 가 hidden 을 덮지 않게 */
+#sdlg #gedit label{display:block;font-size:.78rem;color:var(--dim);margin:.2rem 0 .3rem}
+#sdlg #gedit textarea{font-size:.8rem;line-height:1.7;margin:0 0 .8rem}
+#sdlg #gtype{min-height:8rem}
+#sdlg #gpts{min-height:14rem}
+#sdlg .gmark{font-size:.72rem;color:var(--sent);margin-left:.3rem}
+#sdlg pre{max-height:40vh;overflow:auto;background:var(--paper);border:1px solid var(--rule);
+  border-radius:.2rem;padding:.7rem .8rem;font-family:"IBM Plex Mono",monospace;
+  font-size:.74rem;line-height:1.7;white-space:pre-wrap;word-break:keep-all;margin:0 0 .9rem}
+.body p{margin:0 0 .72rem;font-size:.93rem;word-break:keep-all}
+.body p:last-child{margin-bottom:0}
+/* 설정집 탭. 목록 한 줄 한 줄이 덩이 안의 줄바꿈이라 살려서 보인다 (2026-10-19). */
+#doc.notes .body p{white-space:pre-line;font-size:.86rem;line-height:1.75}
+.body p.br{text-align:center;letter-spacing:.55em;color:var(--faint);margin:1.3rem 0}
+/* 삽화. 원고의 「![설명](경로)」 한 줄이 그림 한 장이 된다. 그림 자체는 생성기가 박아 둔다. */
+.body figure.ill{margin:1.1rem 0}
+.body figure.ill img{display:block;width:100%;height:auto;border-radius:.3rem}
+.body figure.ill figcaption{font-size:.72rem;color:var(--faint);text-align:center;margin-top:.35rem}
+.beat.cut .body{opacity:.34;text-decoration:line-through;text-decoration-thickness:1px}
+.beat.open{background:var(--card);border-radius:.3rem;box-shadow:0 0 0 1px var(--hair);padding:1.05rem .9rem}
+/* 고침이 붙은 비트는 본문을 꾹 눌러 고치기 전을 본다. 손을 떼면 돌아온다.
+   길게 누르는 동작이라 선택·확대경이 끼어들면 안 된다. 그래서 고침이
+   있는 비트에만 선택을 끈다. 나머지 비트는 그대로 긁어 복사할 수 있다. */
+.body.peekable{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.body.peeking{background:var(--mark-soft);border-radius:.2rem;
+  box-shadow:0 0 0 .5rem var(--mark-soft)}
+.peek-tag{font-size:.63rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mark);
+  font-family:"IBM Plex Mono",monospace;margin:0 0 .55rem}
+/* 고치기 전과 달라진 곳. **양쪽 화면 모두** 칠한다 — 누른 쪽에서는 없어진 글자가,
+   안 누른 쪽에서는 새로 들어온 글자가 붉게 보인다. 눌러 보지 않아도 어디가
+   바뀌었는지 알 수 있어야 한다. */
+.body b.chg{color:var(--mark);font-weight:700}
+.body p.chg-all{color:var(--mark);font-weight:700}
+/* PC 전용 — 고친 조각을 두 번 눌러 그 부분만 원래대로. 폰에서는 그리지도 않는다. */
+.body .rv{cursor:pointer;border-radius:.15rem}
+.body .rv:hover{background:var(--mark-soft);box-shadow:0 0 0 .12rem var(--mark-soft)}
+.body .rv-gap{color:var(--mark);font-size:.72rem;font-family:"IBM Plex Mono",monospace;vertical-align:.1em}
+.body p.rv-gone{color:var(--faint);font-size:.8rem;font-style:italic}
+@media (hover:none){.pc-only{display:none}}
+
+.panel{margin-top:.9rem;padding-top:.85rem;border-top:1px dashed var(--rule);
+  display:flex;flex-direction:column;gap:.5rem}
+.panel label{font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);
+  font-family:"IBM Plex Mono",monospace}
+textarea{width:100%;background:var(--paper);color:var(--ink);border:1px solid var(--rule);
+  border-radius:.2rem;padding:.55rem .65rem;font-family:inherit;font-size:.89rem;
+  line-height:1.75;resize:vertical}
+textarea:focus{outline:none;border-color:var(--accent)}
+textarea.fix{min-height:7rem}
+textarea.memo{min-height:3.3rem}
+/* 2026-11-18 사용자 — 비트를 열면 본문 자리가 그대로 고침 칸이 된다. 따로 작은 칸을 두지 않는다. */
+textarea.fixin{display:block;width:100%;min-height:12rem;resize:none;overflow:hidden;font-size:.93rem;line-height:1.8;padding:.6rem .7rem;word-break:keep-all}
+@media (max-width:640px){textarea.fixin{font-size:16px;line-height:1.8}}
+.row{display:flex;gap:.45rem;flex-wrap:wrap;align-items:center}
+
+dialog{border:1px solid var(--rule);border-radius:.35rem;background:var(--card);color:var(--ink);
+  padding:0;max-width:44rem;width:92vw}
+dialog::backdrop{background:#0008}
+.dlg-hd{display:flex;align-items:center;gap:.7rem;padding:.8rem 1rem;border-bottom:1px solid var(--rule)}
+.dlg-hd strong{font-family:"Noto Serif KR",serif;font-size:.95rem}
+.dlg-bd{padding:1rem}
+.dlg-bd textarea{min-height:20rem;font-family:"IBM Plex Mono",monospace;font-size:.77rem;line-height:1.7}
+.toast{position:fixed;left:50%;top:.6rem;transform:translateX(-50%);z-index:60;max-width:calc(100vw - 2rem);
+  background:var(--card);border:1px solid var(--rule);border-left:3px solid var(--accent);
+  border-radius:.25rem;padding:.55rem 1rem;font-size:.82rem;box-shadow:0 6px 24px #0002;
+  opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+.toast.bad{border-left-color:var(--mark)}
+.mode{display:inline-flex;border:1px solid var(--rule);border-radius:999px;overflow:hidden;
+  align-self:center}
+.mode button{border:none;border-radius:0;background:transparent;padding:.22rem .7rem;
+  font-size:.74rem;color:var(--dim)}
+.mode button+button{border-left:1px solid var(--rule)}
+.mode button:hover{color:var(--accent)}
+.mode button[aria-current="true"]{background:var(--accent);color:var(--paper)}
+
+/* ── 읽기 전용 ─────────────────────────────────────────
+   교정 도구를 전부 걷어내고 본문만 남긴다. 폭·글자·행간은 화면 크기가
+   정한다 — 좁으면 여백을 줄이고 넓으면 글자를 키운다. 둘 다 같은 한 줄
+   길이를 노린다. 한글은 한 줄에 서른몇 자가 편하다. */
+body[data-mode="read"] .lede,   body[data-mode="sum"] .lede,
+body[data-mode="read"] .gut,    body[data-mode="sum"] .gut,
+body[data-mode="read"] .hd,     body[data-mode="sum"] .hd,
+body[data-mode="read"] .panel,
+body[data-mode="read"] #copy,
+body[data-mode="read"] #upd,
+body[data-mode="read"] #sug,   body[data-mode="sum"] #sug,
+body[data-mode="read"] #send,
+body[data-mode="read"] #cmd,
+body[data-mode="sum"] #rcopy,   body[data-mode="sum"] #styl{display:none}
+
+/* 요약도 **표시를 받는다.** 그래서 패널·보내기는 살려 둔다. 다만 비트가 없으니
+   전문 복사와 문체 타입은 자리가 없다. */
+body[data-mode="sum"] .body{cursor:pointer}
+.askbar{display:flex;gap:.4rem;flex-wrap:wrap;justify-content:center;
+  padding:0 0 1.4rem;border-bottom:1px solid var(--rule);margin-bottom:1.6rem}
+body[data-mode="sum"] .panel{cursor:auto}
+
+/* 요약은 한 덩어리로 읽는 자리다. 비트 테두리를 없애고 폭을 좁힌다. */
+body[data-mode="sum"] .sheet{max-width:34rem;padding:2.4rem 1.5rem 8rem}
+body[data-mode="sum"] .beat,
+body[data-mode="sum"] .beat:first-of-type{display:block;border:none;background:none;
+  padding:0;margin:0}
+body[data-mode="sum"] .body p{font-size:1.02rem;line-height:1.95;margin:0 0 1.15rem}
+.hollow{color:var(--dim);text-align:center;padding:3rem 0;font-size:.92rem}
+body[data-mode="read"] .sheet{max-width:34rem;padding:2.4rem 1.5rem 8rem}
+body[data-mode="read"] .beat,
+body[data-mode="read"] .beat:first-of-type{display:block;border:none;background:none;
+  box-shadow:none;padding:0;margin:0}
+body[data-mode="read"] .body p{font-size:1.02rem;line-height:2.05;margin:0 0 1.25rem}
+body[data-mode="read"] .body p.br{margin:2.2rem 0;letter-spacing:.7em}
+body[data-mode="read"] .bar{padding-bottom:0}
+
+@media (max-width:640px){.beat{grid-template-columns:1fr;gap:.3rem}
+  .gut{flex-direction:row;gap:.7rem;padding-top:0}
+  body[data-mode="read"] .sheet{padding:1.5rem 1.15rem 6rem}
+  body[data-mode="read"] .body p{font-size:1rem;line-height:1.98;margin-bottom:1.1rem}}
+@media (min-width:1100px){
+  body[data-mode="read"] .sheet{max-width:36rem}
+  body[data-mode="read"] .body p{font-size:1.07rem;line-height:2.1}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="bar">
+  <div class="top">
+    <div class="mode" id="mode" role="group" aria-label="보기 방식">
+      <button data-m="edit">교정</button><button data-m="read">읽기</button><button data-m="sum">요약</button>
+    </div>
+    <h1>%TITLE%</h1>
+    <span class="sub mono">%SUB%</span>
+    <span class="sp"></span>
+    <span class="stat mono" id="stat"></span>
+    <button id="kind" hidden title="이 화를 큰그림(설계·시놉시스)으로 다룰지 본문(원고)으로 다룰지">본문</button>
+    <button id="rcopy">전문 복사</button>
+    <button id="copy">지침 복사</button>
+    <button id="styl">문체 수정</button>
+    <button id="upd">표시 지우기</button>
+    <button id="sug" hidden>수정 제안</button>
+    <input id="cmd" list="cmdlist" placeholder="수정" aria-label="보낼 때 붙일 명령" autocomplete="off">
+    <datalist id="cmdlist"><option value="확정"><option value="수정"><option value="제안"><option value="점검"><option value="평가"></datalist>
+    <button class="solid" id="send">클로드에게 보내기</button>
+    <button id="fold" aria-label="머리 접기">▴</button>
+  </div>
+  <nav id="tabs"></nav>
+</div>
+
+<div class="sheet">
+  <p class="lede">비트 제목을 누르면 지침 칸이 열립니다. <b>지침</b>에는 고칠 방향을, <b>고친 본문</b>에는 직접 쓴 문장을 넣습니다. 한두 줄만 손볼 때는 <b>원본 넣기</b>로 본문을 끌어와 그 위에서 고치세요. 통째로 뺄 비트는 <b>삭제</b>로 표시하세요.<br><br><b>전문 복사</b>는 지금 열린 화의 본문 전체를 문단 사이 빈 줄 하나로 가져갑니다. 고친 본문이 있으면 고친 쪽이, 삭제로 표시한 비트는 빠진 채로 나갑니다.<br><br><b>클로드에게 보내기</b>를 누르면 적은 내용이 저장되고, 콘솔의 클로드에게 바로 알림이 갑니다. 콘솔에 따로 칠 필요가 없습니다. 옆 칸에 <b>명령</b>(확정·수정·'3, 4 합체' 등)을 적으면 같이 가고, 비우면 '수정'입니다. 고친 본문이 있으면 '확정'이 됩니다. 깜빡하고 이 화면을 벗어나면 저장만 저절로 되니, 그때는 콘솔에 명령을 쳐 주세요.<br>머리의 <b>판본 도장</b>이 최근에 받은 것과 다르면 이 화면이 옛 판입니다. <b>링크를 다시 열면</b> 최신으로 옵니다.<span class="pc-only"><br><br>PC에서는 고친 본문의 <b>붉은 곳을 두 번 누르면</b> 그 부분만 원래대로 돌아갑니다. 빠진 문단은 회색 표시를 두 번 누르면 되살아납니다. 실수했으면 <b>Ctrl+Z</b>.</span></p>
+  <div id="doc"></div>
+</div>
+
+<dialog id="sdlg">
+  <div class="dlg-hd"><strong>문체 수정</strong><span class="gmark" id="gmark" hidden>지침 고침</span><span class="sp"></span>
+    <button id="gopen">지침 고치기</button><button id="sclose">닫기</button></div>
+  <div class="dlg-bd">
+    <p class="note">아래 지침대로 고쳐 달라고 보냅니다. 고친 결과는 <b>고침 본문</b>으로 돌아옵니다.
+      <b>원본은 건드리지 않습니다.</b><br>비트는 먼저 패널의 <b>문체 수정 선택</b>으로 고르고, 여기서 타입을 골라 한꺼번에 겁니다.<br>타입 정의와 아래 문체 포인트는 <b>지침 고치기</b>로 고칠 수 있습니다.</p>
+    <div class="lv" id="lvrow"><span class="sub mono">타입</span></div>
+    <p class="lvdesc" id="lvdesc"></p>
+    <p class="t6" id="t6" hidden></p>
+    <pre id="srules"></pre>
+    <div class="row" id="srow"><button id="sone">선택한 비트만</button>
+      <button class="solid" id="sall">이 화 전체</button></div>
+    <div id="gedit" hidden>
+      <p class="note">고친 지침은 이 교정지에서 바로 쓰이고(문체 요청에 이 정의가 실려 나갑니다), <b>보내기</b>를 누르면 클로드가 문서에도 반영합니다. 위 번호를 눌러 다른 타입으로 옮겨 가며 고칠 수 있습니다.</p>
+      <label for="gtype">타입 <span id="gtn"></span> 정의 — 첫 줄은 「번호 · 이름. 설명」</label>
+      <textarea id="gtype" spellcheck="false"></textarea>
+      <label for="gpts">문체 포인트 전체 — 모든 문체 타입이 기준으로 삼습니다</label>
+      <textarea id="gpts" spellcheck="false"></textarea>
+      <div class="row"><button id="greset">처음대로</button><button id="gcancel">취소</button>
+        <button class="solid" id="gsave">저장</button></div>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="dlg">
+  <div class="dlg-hd"><strong>지침</strong><span class="sp"></span>
+    <button id="dcopy">복사</button><button id="dclose">닫기</button></div>
+  <div class="dlg-bd"><textarea id="out" readonly></textarea></div>
+</dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+// 스크립트 오류는 숨기지 않고 화면 아래에 띄운다 — 조용히 글이 사라지면 사람이 까닭을 모른다 (2026-12-02).
+if (typeof window.addEventListener === "function") window.addEventListener("error", ev => { try { let d = document.getElementById("jserr"); if (!d) { d = document.createElement("div"); d.id = "jserr"; d.setAttribute("role", "alert"); d.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#7a1f1f;color:#fff;padding:10px 12px;border-radius:8px;font:14px/1.5 system-ui,sans-serif;white-space:pre-wrap"; document.body.appendChild(d); } d.textContent = "교정지 스크립트 오류 — 화면이 덜 그려졌을 수 있어요. 이 글을 클로드에게 알려 주세요.\n" + (ev.message || "") + (ev.lineno ? " (" + ev.lineno + "줄)" : ""); } catch (e) {} });
+const TEMPLATE = "__TPL__";
+const EPS = %EPS%;
+// 삽화 그림들. 경로 → data URI. 삽화가 없는 원고는 빈 객체다.
+const IMGS = %IMGS%;
+const STYLE = %STYLE%;
+// 문체를 어떻게 손볼지(타입). **이 정의가 요청과 함께 나간다.**
+// 숫자만 보내면 매번 다르게 해석된다. 기준을 같이 보내야 판이 재현된다.
+const LV = [null,
+  "1 · 묘사 깎기. 전개에 필요 없는 묘사를 걷는다. 문장은 새로 쓰지 않고 빼기만 한다.\n- 곁 인물 반응 줄: 대사 뒤에 붙는 리액션 묘사. 귀 끝 떨림, 웃는 얼굴, 표정, '어깨가 무거워졌다', '마당이 조용해졌다', '장작이 탁 튀었다' 같은 것.\n- 셈·설명 줄: 산수, 금화 셈, 걸음 수, 내기 정산, 꼼꼼한 목록. 계산하는 과정 대신 결론만 남긴다.\n- 끝의 여운 문장: 비트나 화가 펀치로 끝난 뒤 덧붙은 한두 줄.\n- 첫 줄 상황 설명: '천막 안이 조용해졌다' 같은 첫 줄을 빼고 바로 대사나 사건으로 들어간다.\n- 장식 비유와 감각 덧칠: 분위기용 비유, 소리·표정·냄새 덧칠, 장면 정보 없는 동작.\n- 덧붙인 개그 한 줄: 장면의 웃음 축이 아닌 곁다리 농담.\n남기는 것: 장면 정보, 장면의 핵심 개그, 대화 당사자의 반응.",
+  "2 \u00b7 보여주기. 서술 중심인 대목을 대화(와 약간의 묘사)로 바꾼다 \u2014 말하기보다 보여주기. 비트를 쭉 살펴 속말로 설명하는 줄·요약 서술·상황 설명을 인물 간 대사 주고받기와 짧은 동작으로 다시 쓴다. 바꿀 만한 곳만 손대고 나머지는 그대로 둔다. 사건 순서와 결말은 지킨다. 분량은 비슷하거나 조금 는다.",
+  "3 \u00b7 살 붙이기. 감각 묘사와 구어체를 적극적으로 넣는다. 예시 소설 쪽으로 당긴다. 분량 \u00b110%.",
+  "4 \u00b7 새로 쓰기. 내용만 남기고 예시 문체로 다시 쓴다. 원래 문장은 참고만 한다.",
+  "5 \u00b7 늘리기. 원래 본문을 줄거리로 삼아 문체 지침대로 다시 쓰되, 묘사와 특히 대사 주고받기를 늘려 분량을 키운다(대략 1.5~2배). 사건 순서와 결말은 지킨다.",
+  "6 \u00b7 티 빼기. 번역투와 AI 티(쇠맛)가 나는 문장만 골라 고친다. 걸리지 않은 문장은 그대로 두고, 뜻·사건·분량도 그대로. 기준 원문은 「작업시 필독/문체 6 티 빼기.md」.\n- 번역투: ~하는 중이다, ~에 의해, 무생물 주어, ~를 가지다, ~되어지다·보여지다, ~에 있어서, ~적 남용, ~의 연쇄, ~에 대해, ~에도 불구하고, ~로 인해, 그녀, ~와 같은, ~과 함께, ~것은 ~이다, 또한·혹은, 설명 꼬리 ~기 때문이다.\n- 쇠맛: 부정 후 재정의, 셋씩 나열, 감정에 이름 붙이기, 상투 반응(침 삼킴·눈동자 흔들림·정적·입술 깨묾), 흐림말(어딘가·묘하게·왠지), 현학 명사구, 대칭 문장, 마치 ~처럼 남발, 같은 말 되풀이, 조각문 과다(서술 문장의 20% 넘으면).\n- 판별기 원리: 뻔한 단어 대신 그 장면의 구체어, 문장 길이와 끝맺음 섞기. 오타·비문으로 속이지 않는다.\n대사는 번역투만 고치고 인물 고유의 말투(어미 · 말버릇 · 말 길이)와 리듬은 그대로. 사용자 말장난과 의도한 콜백 반복은 고치지 않고 둔 것으로 알린다."];
+// 옛 2번 「깎기」는 1번 「묘사 깎기」에 합쳐 지웠다. 그 뒤로 하나씩 당겨졌다 (2026-10-15).
+const MAXLV = LV.length - 1;
+const lvOf = s => s && s.styl ? (s.styl === true ? 1 : Math.min(s.styl | 0, MAXLV)) : 0;
+// 지침 고치기 (2026-12-02 사용자) — 교정지에서 고친 문체 지침은 STATE 의 「_지침」 칸에 둔다.
+// 비트 표시가 아니라 marked() 에 걸리지 않고, 파이썬 도구도 비트 id 가 아니라 건너뛴다.
+// { points: 포인트 전체 글(고쳤을 때만), types: { 번호: 정의 } , sent } — 지침반영.py 가 문서에 쓴다.
+const GK = "_지침";
+const G = () => { const g = STATE[GK]; return g && (typeof g.points === "string" || (g.types && Object.keys(g.types).length)) ? g : null; };
+const ptsNow = () => { const g = G(); return g && typeof g.points === "string" ? g.points : STYLE; };
+const lvNow = v => { const g = G(); return (g && g.types && g.types[v]) || LV[v]; };
+const gDirty = () => !!(G() && !STATE[GK].sent);
+
+// ── 문체 6 · 티 빼기 검사 ──────────────────────────────────────────
+// 패턴 원본은 **여기 하나다.** 「작업시 필독/도구/티검사.py」가 이 배열을 그대로
+// 읽어 간다. 따로 고치면 화면과 콘솔 숫자가 어긋난다 (2026-10-31).
+// [갈래, 이름, 정규식]. 「번역」은 대사에도 걸고 「쇠맛」은 서술에만 건다.
+// 걸렸다고 다 틀린 문장은 아니다. 사람이 볼 줄을 고르는 그물이다.
+const T6 = [
+ ["번역", "~하는 중이다", "는 중이(?:다|었|야|에요|입니다|라)"],
+ ["번역", "~에 의해", "에 의(?:해|한|하여)"],
+ ["번역", "~것 중 하나", "것 중(?:에)? 하나"],
+ ["번역", "~를 가지다", "[을를] 가지(?:고 있|게 되|다)|[을를] 가진 채"],
+ ["번역", "이중 피동", "되어지|되어져|되어진|보여지|보여져|보여진|잊혀지|잊혀져|쓰여지|쓰여져"],
+ ["번역", "~에 있어서", "에 있어서|에 있어,"],
+ ["번역", "~적 남용", "[가-힣]{2,}적(?:인|으로)"],
+ ["번역", "~의 연쇄", "의 [가-힣]+의 "],
+ ["번역", "~에 대해", "에 대(?:해|하여|한)"],
+ ["번역", "~에도 불구하고", "에도 불구하고"],
+ ["번역", "~로 인해", "로 인(?:해|하여|한)"],
+ ["번역", "그녀", "그녀"],
+ ["번역", "~와 같은", "[와과] 같은"],
+ ["번역", "~과 함께", "[와과] 함께"],
+ ["번역", "~것은 ~이다", "[가-힣]+ 것은 "],
+ ["번역", "또한·혹은", "또한|혹은"],
+ ["번역", "~기 때문이다", "기 때문이(?:다|었다)\\."],
+ ["쇠맛", "부정 후 재정의", "아니(?:었)?다\\.\\s*[^.]{0,30}(?:이|였|이었)다\\.|[가이] 아니라 [^.]{0,30}(?:였|이었)다"],
+ ["쇠맛", "감정 이름", "(?:안도감|두려움|공포감?|슬픔|분노|불안감?|긴장감|죄책감|허탈감|씁쓸함|서글픔)(?:이|가|을|를|에|과|만)"],
+ ["쇠맛", "상투 반응", "침을 (?:꿀꺽 )?삼켰|마른침|눈동자가 (?:흔들|떨)|정적이 (?:흘|감돌|내려)|숨을 (?:삼켰|죽였|들이켰)|입술을 (?:깨물|짓씹)|주먹을 (?:꽉 )?(?:쥐었|움켜)"],
+ ["쇠맛", "흐림말", "어딘가|묘하게|왠지|어쩐지"],
+ ["쇠맛", "현학 명사구", "[가-힣]+[을를] 향한 [가-힣]+의|[가-힣]+의 [가-힣]+[을를] 향한"],
+ ["쇠맛", "대칭 문장", "[었았였]고, [^.]{2,40}[었았였]다\\."],
+ ["쇠맛", "마치 ~처럼", "마치 [^.]{0,40}(?:처럼|듯)"],
+ ["쇠맛", "같은 말 되풀이", "(?:^|\\s)(\\S[^.?!]{1,14}[.?!]) \\1"]
+];
+// 화 단위 경고선. 조각문은 1~45화 실측(5화 14% → 30화 25% → 46초고 27%)을 보고 잡았다.
+// 펀치로 끊는 건 작가 손질 성향이라 0 을 노리지 않는다. 몰렸을 때만 경고한다.
+const T6LIM = { frag: 20, comma: 10 };
+const T6RE = T6.map(([k, n, p]) => [k, n, new RegExp(p)]);
+// 문단 배열을 받아 걸린 줄과 지표를 돌려준다. 티검사.py 와 계산을 맞춰 둘 것.
+//   조각문 — 서술 문장 가운데 「다·요·나·지·네·까」 아닌 글자 뒤에 마침표로 끝나는 것
+//   셋씩 나열 — 서술 문단 셋이 같은 낱말로 끝나면
+function t6scan(ps){
+  const hits = [], sents = [];
+  let last = "", run = 1;
+  ps.forEach(p => {
+    p = p.trim();
+    const talk = /^["']/.test(p);
+    T6RE.forEach(([k, n, re]) => { if ((k === "번역" || !talk) && re.test(p)) hits.push([k, n, p]); });
+    if (talk) { last = ""; run = 1; return; }
+    (p.match(/[^.?!]*[.?!]+/g) || [p]).forEach(x => { x = x.trim(); if (x) sents.push(x); });
+    const end = p.split(/\s+/).pop() || "";
+    if (end && end === last) { if (++run === 3) hits.push(["쇠맛", "셋씩 나열", p]); } else run = 1;
+    last = end;
+  });
+  const n = sents.length || 1;
+  const frag = sents.filter(x => /[^다요나지네까]\.$/.test(x)).length;
+  const comma = sents.filter(x => x.includes(",")).length;
+  const L = sents.map(x => x.length), mean = L.reduce((a, b) => a + b, 0) / n;
+  const sd = Math.sqrt(L.reduce((a, b) => a + (b - mean) * (b - mean), 0) / n);
+  return { hits, sents: sents.length, frag: Math.round(frag / n * 100),
+           comma: Math.round(comma / n * 100), sd: Math.round(sd * 10) / 10 };
+}
+let STATE = __STATE__;
+
+let cur = EPS.length ? EPS[0].key : null;   // 번호가 아니라 열쇠다. 같은 화의 갈래를 가르려면 필요하다. 화가 하나도 없으면 null (2026-10-24 빈 초고편집기)
+const KEY = "unified-proof-v2";
+// 판본 도장을 같이 저장한다. 본문이 바뀌면 도장이 바뀌고, 도장이 다르면
+// 저장해둔 표시를 **버린다.**
+//
+// 이게 없으면 이런 일이 난다 — 지침을 보내고, 클로드가 본문에 반영하고,
+// 새 판을 올린다. 서버 쪽 문서에는 표시가 없는데 브라우저가 옛 표시를
+// 되살려 놓는다. 이미 반영된 지침이 화면에 그대로 남아 있게 된다.
+// 실제로 그렇게 여섯 건이 남았다.
+const STAMP = "%STAMP%";
+// 다만 **아직 보내지 않았고 본문이 그대로인 비트**의 표시는 살린다 (2026-11-04).
+// 2화 확정이 올라오는 사이 3화에 달아 둔 표시가 날아가지 않게. 보낸 표시는 위 이유로 버린다.
+// 본문이 그대로인지는 저장할 때 같이 적어 둔 비트별 지문(sig)으로 본다.
+const sigText = t => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); };
+const beatSig = {};
+EPS.forEach(e => e.beats.forEach(b => { beatSig[b.id] = sigText(b.ps.join("\n\n")); }));
+let CARRIED = 0;
+try {
+  const raw = JSON.parse(localStorage.getItem(KEY) || "null");
+  if (raw && raw.stamp === STAMP) STATE = Object.assign(raw.state || {}, STATE);
+  else {
+    const keep = {};
+    if (raw && raw.sig) Object.keys(raw.state || {}).forEach(k => {
+      const v = raw.state[k];
+      if (v && !v.sent && raw.sig[k] && raw.sig[k] === beatSig[k]) { keep[k] = Object.assign(v, { open: false }); CARRIED++; }
+    });
+    STATE = Object.assign(keep, STATE);
+    localStorage.removeItem(KEY);
+  }
+} catch (e) { try { localStorage.removeItem(KEY); } catch (e2) {} }
+const store = st => { try { localStorage.setItem(KEY, JSON.stringify({stamp:STAMP, state:st, sig:beatSig})); } catch (e) {} };
+const save = () => store(STATE);
+if (CARRIED) save();   // 살린 표시를 새 판 도장으로 다시 적는다 — 안 적으면 다음에 열 때 사라진다
+// 보기 방식은 **판본과 무관한 취향**이라 열쇠를 따로 쓴다. 본문이 바뀌어도
+// 읽기 모드를 골라둔 사람은 읽기 모드로 다시 온다.
+const MKEY = "unified-proof-mode";
+let MODE = "edit";
+try { const m = localStorage.getItem(MKEY); if (m === "read" || m === "sum") MODE = m; } catch (e) {}
+// 읽기와 요약은 **교정 도구를 걷어낸다**는 점이 같다. 다른 것은 그리는 내용이다.
+const reading = () => MODE === "read";
+const summing = () => MODE === "sum";
+
+// ask — **클로드에게 무엇을 만들어 달라는 요청**이다. 고침이나 지침과 달리
+// 사람이 쓴 글이 아니라 「이 방향으로 새로 뽑아라」는 단추 하나짜리 지시다.
+//   "sum"  본문 비트를 읽고 요약을 만들 것
+//   "body" 요약을 읽고 본문 비트를 만들 것
+const S = id => STATE[id] || (STATE[id] = { memo:"", fix:"", cut:false, styl:0, pick:false, open:false, ask:"" });
+// 손으로 심은 표시(--state · 고침심기)에 빈 칸이 있어도 .trim() 에서 안 깨지게 기본값을 채운다.
+for (const k of Object.keys(STATE)) { const v = STATE[k]; if (!v || typeof v !== "object") { delete STATE[k]; continue; }
+  if (k[0] === "_") continue;
+  for (const [f, d] of [["memo", ""], ["fix", ""], ["cut", false], ["styl", 0], ["ask", ""]]) if (v[f] == null) v[f] = d; }
+const askOf = s => (s && s.ask) || "";
+const ASK = { sug:"칸마다 수정 제안 A·B·C 세 안(한 줄 요약 + 고친 전문)을 sug 에 넣을 것. 지침이 있으면 그 방향으로",
+              sum:"본문 비트를 읽고 **요약**을 새로 만들 것",
+              body:"요약을 읽고 **본문 비트**를 새로 만들 것" };
+const esc = s => s.replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+
+// ── 고치기 전과 달라진 곳 ──────────────────────────────────────────
+// 문단을 먼저 맞춰 보고(LCS), 짝이 된 문단 안에서 글자 단위로 다시 본다.
+// 원고 한 비트는 길어야 문단 열몇 개에 문단 하나가 수백 자라, 표를 다 채워도
+// 부담이 없다. 화면을 그릴 때마다 도는 코드이므로 그 이상은 손대지 않는다.
+function lcsTable(a, b, eq){
+  const n = a.length, m = b.length;
+  const d = [];
+  for (let i = 0; i <= n; i++) d.push(new Uint32Array(m + 1));
+  for (let i = n - 1; i >= 0; i--)
+    for (let j = m - 1; j >= 0; j--)
+      d[i][j] = eq(a[i], b[j]) ? d[i+1][j+1] + 1 : Math.max(d[i+1][j], d[i][j+1]);
+  return d;
+}
+// ["=", i, j] 같음 · ["-", i, -1] 전에만 있음 · ["+", -1, j] 지금만 있음
+function diffOps(a, b){
+  const eq = (x, y) => x === y, d = lcsTable(a, b, eq), out = [];
+  let i = 0, j = 0;
+  while (i < a.length && j < b.length) {
+    if (eq(a[i], b[j])) { out.push(["=", i, j]); i++; j++; }
+    else if (d[i+1][j] >= d[i][j+1]) { out.push(["-", i, -1]); i++; }
+    else { out.push(["+", -1, j]); j++; }
+  }
+  while (i < a.length) out.push(["-", i++, -1]);
+  while (j < b.length) out.push(["+", -1, j++]);
+  return out;
+}
+// 문단 하나를 글자 단위로 비교해 **이 화면 쪽 글자만** 그린다.
+// side 가 "old" 면 없어진 글자를, "new" 면 새로 들어온 글자를 붉게 칠한다.
+function markChars(was, now, side){
+  const A = [...was], B = [...now], seq = [];
+  diffOps(A, B).forEach(([t, i, j]) => {
+    if (t === "-" && side !== "old") return;   // 반대쪽 글자는 이 화면에 안 그린다
+    if (t === "+" && side !== "new") return;
+    seq.push({ c: t === "+" ? B[j] : A[i], red: t !== "=" });
+  });
+  // 붉은 자리 사이에 낀 한두 글자는 같이 칠한다. 조사나 띄어쓰기 하나 때문에
+  // 토막이 나면 오히려 어디가 바뀌었는지 안 보인다.
+  for (let i = 0; i < seq.length; i++) {
+    if (seq[i].red) continue;
+    let j = i;
+    while (j < seq.length && !seq[j].red) j++;
+    if (i > 0 && j < seq.length && j - i <= 2)
+      for (let k = i; k < j; k++) seq[k].red = true;
+    i = j - 1;
+  }
+  let out = "", buf = "", red = false;
+  const flush = () => {
+    if (!buf) return;
+    out += red ? '<b class="chg">' + esc(buf) + "</b>" : esc(buf);
+    buf = "";
+  };
+  seq.forEach(({ c, red: r }) => {
+    if (r !== red) { flush(); red = r; }
+    buf += c;
+  });
+  flush();
+  return out;
+}
+// 비트 하나를 그린다. side 가 "old" 면 고치기 전을, "new" 면 지금을 그린다.
+// 삽화 한 줄 판별. 원고에서 「![설명](경로)」 로 쓴다.
+const IMG_RE = /^!\[(.*?)\]\((.+?)\)$/;
+const isImg = q => IMG_RE.test(q);
+const para = q => {
+  const m = q.match(IMG_RE);
+  if (!m) return "<p>" + esc(q) + "</p>";
+  const src = IMGS[m[2]];
+  return src ? '<figure class="ill"><img src="' + src + '" alt="' + esc(m[1]) + '"><figcaption>' + esc(m[1]) + "</figcaption></figure>"
+             : '<p class="chg-all">[삽화 없음: ' + esc(m[2]) + "]</p>";
+};
+function diffBody(wasPs, nowPs, side){
+  const P = h => "<p>" + h + "</p>", BR = '<p class="br">* * *</p>';
+  const ops = diffOps(wasPs, nowPs), out = [];
+  for (let k = 0; k < ops.length; k++) {
+    if (ops[k][0] === "=") {
+      const q = wasPs[ops[k][1]];
+      out.push(q === BREAK ? BR : para(q));
+      continue;
+    }
+    // 붙어 있는 「없어짐」 묶음과 「새로 생김」 묶음은 짝지어 고쳐 쓴 문단으로 본다
+    const dels = [], ins = [];
+    while (k < ops.length && ops[k][0] === "-") dels.push(wasPs[ops[k++][1]]);
+    while (k < ops.length && ops[k][0] === "+") ins.push(nowPs[ops[k++][2]]);
+    k--;
+    const mine = side === "old" ? dels : ins, pair = Math.min(dels.length, ins.length);
+    mine.forEach((q, x) => {
+      if (q === BREAK) { out.push(BR); return; }
+      // 짝이 있으면 글자 단위로, 없으면 문단이 통째로 생기거나 사라진 것이다
+      out.push(x < pair ? P(markChars(dels[x], ins[x], side))
+                        : '<p class="chg-all">' + esc(q) + "</p>");
+    });
+  }
+  return out.join("");
+}
+// ── PC 전용: 고친 조각 두 번 눌러 되돌리기 (2026-10-15) ─────────────────
+// 폰은 그대로 둔다(사용자). 마우스로 가리킬 수 있는 화면에서만 켠다.
+// 되돌리는 단위는 단어다. 글자 단위로 끊으면 어미 반쪽만 돌아가는 일이 생긴다.
+const PC = (() => { try { return matchMedia("(hover:hover) and (pointer:fine)").matches; } catch (e) { return false; } })();
+const tok = q => q.match(/\s+|[^\s]+/g) || [];
+let undoRev = null;
+// 짝지은 문단 하나 — 고친 쪽을 그리되 바뀐 단어 묶음마다 번호를 단다
+function revPara(was, now, j, units){
+  const A = tok(was), B = tok(now), ops = diffOps(A, B), hunks = [];
+  let ai = 0, bi = 0, cur = null;
+  ops.forEach(([t], k) => {
+    if (t === "=") {
+      // 공백 하나만 끼고 다시 바뀌면 한 묶음으로 본다
+      const next = ops[k + 1];
+      if (cur && /^\s+$/.test(A[ai]) && next && next[0] !== "=") { ai++; bi++; return; }
+      if (cur) { cur.a1 = ai; cur.b1 = bi; hunks.push(cur); cur = null; }
+      ai++; bi++; return;
+    }
+    if (!cur) cur = { a0: ai, b0: bi };
+    if (t === "-") ai++; else bi++;
+  });
+  if (cur) { cur.a1 = ai; cur.b1 = bi; hunks.push(cur); }
+  let out = "", at = 0;
+  hunks.forEach(h => {
+    out += esc(B.slice(at, h.b0).join(""));
+    const a = A.slice(h.a0, h.a1).join(""), b = B.slice(h.b0, h.b1).join("");
+    units.push({ t: "chg", j: j, a: a, b0: h.b0, b1: h.b1 });
+    const u = units.length - 1;
+    out += b ? '<span class="rv" data-u="' + u + '" title="두 번 누르면 원래대로">' + markChars(a, b, "new") + "</span>"
+             : '<span class="rv rv-gap" data-u="' + u + '" title="빠진 말: ' + esc(a).replace(/"/g, "&quot;") + '">[−]</span>';
+    at = h.b1;
+  });
+  return out + esc(B.slice(at).join(""));
+}
+function diffBodyRev(wasPs, nowPs){
+  const P = h => "<p>" + h + "</p>", BR = '<p class="br">* * *</p>';
+  const ops = diffOps(wasPs, nowPs), out = [], units = [];
+  let next = 0;   // nowPs 에서 다음 문단 자리
+  for (let k = 0; k < ops.length; k++) {
+    if (ops[k][0] === "=") {
+      const q = nowPs[ops[k][2]];
+      out.push(q === BREAK ? BR : para(q)); next = ops[k][2] + 1; continue;
+    }
+    const dels = [], ins = [], insAt = [];
+    while (k < ops.length && ops[k][0] === "-") dels.push(wasPs[ops[k++][1]]);
+    while (k < ops.length && ops[k][0] === "+") { insAt.push(ops[k][2]); ins.push(nowPs[ops[k++][2]]); }
+    k--;
+    // 자리 순서가 아니라 닮은 문단끼리 짝짓는다. 새 문단 하나가 끼면 순서대로
+    // 짝지을 때 엉뚱한 문단끼리 묶여 되돌리기가 문단을 통째로 갈아 끼운다.
+    const D = dels.length, I = ins.length, f = [];
+    const sim = (x, y) => {
+      if (x === BREAK || y === BREAK) return x === y ? 1 : 0;
+      const A = [...x], B = [...y], t = lcsTable(A, B, (p, q) => p === q);
+      return 2 * t[0][0] / (A.length + B.length || 1);
+    };
+    const SIM = [];
+    for (let x = 0; x < D; x++) { SIM.push([]); for (let y = 0; y < I; y++) SIM[x].push(sim(dels[x], ins[y])); }
+    for (let x = 0; x <= D; x++) f.push(new Float64Array(I + 1));
+    for (let x = D - 1; x >= 0; x--) for (let y = I - 1; y >= 0; y--)
+      f[x][y] = Math.max(f[x+1][y], f[x][y+1], SIM[x][y] >= 0.35 ? SIM[x][y] + f[x+1][y+1] : -1);
+    const tail = insAt.length ? insAt[insAt.length - 1] + 1 : next;
+    const gone = q => { const v = q === BREAK ? "* * *" : q; return esc(v.length > 24 ? v.slice(0, 24) + "···" : v); };
+    let x = 0, y = 0;
+    while (x < D || y < I) {
+      if (x < D && y < I && SIM[x][y] >= 0.35 && f[x][y] === SIM[x][y] + f[x+1][y+1]) {
+        out.push(ins[y] === BREAK ? BR : P(revPara(dels[x], ins[y], insAt[y], units))); x++; y++;
+      } else if (x < D && (y >= I || f[x][y] === f[x+1][y])) {
+        units.push({ t: "del", at: y < I ? insAt[y] : tail, q: dels[x] });
+        out.push('<p class="rv rv-gone" data-u="' + (units.length - 1) + '" title="두 번 누르면 되살립니다">빠진 문단 · ' + gone(dels[x]) + "</p>");
+        x++;
+      } else {
+        units.push({ t: "ins", j: insAt[y] });
+        out.push('<p class="chg-all rv" data-u="' + (units.length - 1) + '" title="두 번 누르면 이 문단을 뺍니다">' +
+                 esc(ins[y] === BREAK ? "* * *" : ins[y]) + "</p>");
+        y++;
+      }
+    }
+    next = tail;
+  }
+  return { html: out.join(""), units: units };
+}
+// 조각 하나를 되돌린 고친 본문(문단 배열)을 돌려준다
+function applyRev(nowPs, it){
+  const now = nowPs.slice();
+  if (it.t === "chg") { const T = tok(now[it.j]); now[it.j] = T.slice(0, it.b0).join("") + it.a + T.slice(it.b1).join(""); }
+  else if (it.t === "ins") now.splice(it.j, 1);
+  else now.splice(it.at, 0, it.q);
+  return now.map(q => q.trim()).filter(q => q);
+}
+if (PC) document.addEventListener("keydown", e => {
+  if (!undoRev || e.shiftKey || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "z") return;
+  const a = document.activeElement;
+  if (a && /^(TEXTAREA|INPUT)$/.test(a.tagName)) return;
+  e.preventDefault();
+  const st = S(undoRev.id); st.fix = undoRev.fix; st.sent = undoRev.sent;
+  undoRev = null; save(); render(); toast("되돌린 것을 취소했습니다.");
+});
+const ep = k => EPS.find(e => e.key === k);
+// 초고편집기 전용 — 비트마다 지금 몇 번째 대응 판본을 보는지. 0 이면 제 본문.
+// **표시(STATE)에 넣지 않는다.** 보기만 하는 것이라 보내기·확정·판본 도장과 무관하다 (2026-10-24).
+const ALT = {};
+// 수정 제안 — 초고편집기에서 시작해 2026-10-31 모든 교정지로 넓혔다 (사용자). 끌 때는 여기만 false.
+// s.sug = [{k:"A", sum:"한 줄 요약", fix:"고친 전문"}, …] 는 클로드가 채운다. 표시가 아니라 marked 에 안 든다.
+// s.ask = "sug" 가 사람이 건 요청이다. s.sugSel 은 고른 안의 글자. 확정하면 고르지 않은 안은 새 판에 안 남긴다.
+const SUGGEST = true;
+const SUGV = {};   // 비트마다 지금 보는 안 번호. 보기만 하는 것이라 STATE 에 안 넣는다
+const sugOf = s => (SUGGEST && s && Array.isArray(s.sug)) ? s.sug : [];
+function altOf(b){
+  const n = ALT[b.id] || 0;
+  if (!n || !b.alt || !b.alt[n-1]) return null;
+  const a = b.alt[n-1], E2 = ep(a.k), b2 = E2 && E2.beats[a.i];
+  return b2 ? { E: E2, b: b2, i: a.i } : null;
+}
+// 자수는 **공백과 문장부호 . , ! ? ' " 제외**다 (사용자 기준 2026-10-01). ··· 는 센다.
+const nchar = t => t.replace(/[\s.,!?'"‘’“”]/g, "").length;
+// 장면 구분선. 도구/공통.py 의 BREAK 과 같아야 한다.
+const BREAK = "+***+";
+const lenOf = b => b.ps.filter(p => p !== BREAK && !isImg(p)).reduce((n,p) => n + nchar(p), 0);
+// 고침이 있으면 고침이 그 비트의 현재 자수다.
+const curLen = b => { const s = STATE[b.id]; return (s && s.fix.trim()) ? nchar(s.fix) : lenOf(b); };
+// 완성 체크·제목 수정 (2026-11-01 사용자). 빌드 기본값은 b.done·b.title(원고 옆 비트표.json).
+// 화면에서 바꾸면 s.done(참·거짓)·s.ttl 에 적는다. 기본값과 같아지면 지워서 표시가 남지 않게 한다.
+const doneOf = (b, s) => (s && typeof s.done === "boolean") ? s.done : !!b.done;
+const ttlOf = (b, s) => (s && s.ttl && s.ttl.trim()) || b.title;
+// 받아서 비트표에 옮겨 적은 체크·제목은 빌드 값이 된다. 판본 도장은 본문만 보므로 그대로라
+// 이 브라우저에 남은 표시가 다시 보내지지 않게, 빌드 값과 같아진 것은 여기서 지운다.
+EPS.forEach(e => e.beats.forEach(b => { const s = STATE[b.id]; if (!s) return;
+  if (typeof s.done === "boolean" && s.done === !!b.done) delete s.done;
+  if (s.ttl && s.ttl.trim() === b.title) delete s.ttl; }));
+const marked = id => { const s = STATE[id]; return id[0] !== "_" && s && (s.memo.trim() || s.fix.trim() || s.cut || s.styl || askOf(s) || s.kind || typeof s.done === "boolean" || (s.ttl || "").trim()); };
+// 큰그림/본문 — 초고편집기 전용 (2026-10-31 사용자). 화마다 이 글이 설계(큰그림)인지 원고(본문)인지 고른다.
+// 빌드 기본값은 e.kind(만들기.py 의 KIND). 화면에서 바꾸면 "e<key>-kind" 칸에 kind 를 적고, 이건 표시라 보내기에 실린다.
+// 클로드가 받아서 KIND 에 옮겨 적으면 새 판에서는 e.kind 가 되고 칸은 사라진다.
+const KINDS = "%TITLE%" === "초고편집기";
+const kindId = e => "e" + e.key + "-kind";
+const kindOf = e => (KINDS && e) ? ((STATE[kindId(e)] && STATE[kindId(e)].kind) || e.kind || "본문") : "";
+// 문체 수정 고르기. 고름은 **표시가 아니다** — 보내기에 실리지 않고, 창에서 번호를
+// 걸 때만 쓰인다. 그래서 marked 에 넣지 않는다.
+const pickCount = () => ep(cur).beats.filter(b => STATE[b.id] && STATE[b.id].pick && !STATE[b.id].styl).length;
+function togglePick(s){
+  s.pick = !s.pick;
+  const n = pickCount();
+  toast(s.pick ? "문체 수정에 골랐습니다 (" + n + "개). 머리의 문체 수정에서 번호를 거세요."
+               : "고름을 풀었습니다" + (n ? " (" + n + "개 남음)." : "."));
+}
+function paintPick(){
+  const n = pickCount(), b1 = document.getElementById("sone");
+  b1.textContent = "선택한 비트만" + (n ? " · " + n : "");
+  b1.disabled = !n;
+}
+
+function tabs(){
+  const n = document.getElementById("tabs");
+  n.innerHTML = "";
+  EPS.forEach(e => {
+    const b = document.createElement("button");
+    const k = e.beats.filter(x => marked(x.id)).length;
+    b.textContent = e.tab + (kindOf(e) === "큰그림" ? " (큰그림)" : "") + (k ? " · " + k : "");
+    b.setAttribute("aria-current", e.key === cur);
+    b.addEventListener("click", () => { cur = e.key; render(); window.scrollTo(0,0); });
+    n.appendChild(b);
+  });
+}
+
+// 요약의 표시 열쇠. 비트가 e5-b01 이면 요약은 e5-sum 이다.
+const sumId = e => "e" + e.key + "-sum";
+const plainPs = ps => ps.map(q => q === BREAK
+  ? '<p class="br">* * *</p>' : para(q)).join("");
+
+// 명령 칸을 비우고 보낼 때의 기본값. 표시한 비트에 고친 본문이 하나라도 있으면 '확정', 없으면 '수정' (2026-10-31 사용자).
+const defCmd = () => !Object.keys(STATE).some(marked) && G() ? "지침"
+  : Object.keys(STATE).some(k => marked(k) && askOf(STATE[k]) === "sug") ? "제안"
+  : Object.keys(STATE).some(k => marked(k) && STATE[k].fix.trim()) ? "확정" : "수정";
+function render(){
+  { const c = document.getElementById("cmd"); if (c) c.placeholder = defCmd(); }
+  tabs();
+  const doc = document.getElementById("doc");
+  doc.innerHTML = "";
+  const E = ep(cur);
+  // 실린 화가 없으면 빈 자리만 알린다 — 초고편집기를 비워 둘 때 (2026-10-24).
+  if (!E) { doc.innerHTML = '<p class="hollow">아직 실린 화가 없다.</p>'; return; }
+  doc.classList.toggle("notes", !!E.notes);
+
+  // 설정집은 요약이 없다. 요약 보기에서는 어디서 고치는지만 알려 준다.
+  if (summing() && E.notes) {
+    doc.innerHTML = '<p class="hollow">설정집은 요약이 없다. 교정 보기에서 칸을 열어 고친다.</p>';
+    paint();
+    return;
+  }
+
+  // 요약 탭 — 본문과 **다른 글**이다. 비트도 표시도 없고 한 덩어리로 읽는다.
+  // 본문이 아직 없는 화라도 요약만 실려 있으면 여기서는 읽힌다.
+  if (summing()) {
+    const s = S(sumId(E));
+    const ps0 = E.sum || [];
+
+    // 요청 단추는 **맨 위**에 둔다. 요약 글을 열지 않고도 시킬 수 있어야 하고,
+    // 요약이 아직 없는 화에서도 같은 자리에 있어야 한다.
+    const bar = document.createElement("div");
+    bar.className = "askbar";
+    const btn = (w, t) => '<button data-a="ask-' + w + '">' +
+      (askOf(s) === w ? "\u2713 " : "") + t + '</button>';
+    bar.innerHTML =
+      (E.beats.length ? btn("sum", ps0.length ? "본문으로 요약 다시 만들기" : "본문으로 요약 만들기") : "") +
+      (ps0.length ? btn("body", "요약으로 본문 만들기") : "");
+    if (bar.innerHTML) {
+      // 요청은 **하나만** 걸린다. 누르면 켜지고 같은 걸 다시 누르면 꺼진다.
+      Array.prototype.forEach.call(bar.querySelectorAll('[data-a^="ask-"]'), el2 => {
+        const want = el2.dataset.a.slice(4);
+        el2.addEventListener("click", () => {
+          s.ask = askOf(s) === want ? "" : want;
+          s.sent = false; save(); render();
+          if (s.ask) toast(want === "sum" ? "보내면 본문을 읽고 요약을 만듭니다."
+                                          : "보내면 요약을 읽고 본문 비트를 만듭니다.");
+        });
+      });
+      doc.appendChild(bar);
+    }
+
+    // 요약이 아직 없는 화(앞으로 쓸 화)도 **눌러서 쓸 수 있어야 한다.** 빈 자리에
+    // 지침이나 고친 요약을 적어 보내면 그게 그 화의 첫 요약이 된다.
+    const shown = s.fix.trim() ? s.fix.trim().split(/\n\s*\n/) : ps0;
+    const mark = s.fix.trim();
+    const el = document.createElement("section");
+    el.className = "beat" + (s.open ? " open" : "");
+    el.innerHTML = '<div class="col"><div class="body">' +
+      (!shown.length
+        ? '<p class="hollow">이 화는 아직 요약이 없다.' + (E.beats.length ? "" : " 본문도 없다.") +
+          (reading() ? '' : ' 눌러서 적는다.') + '</p>'
+        : mark && ps0.length ? diffBody(ps0, shown, "new") : plainPs(shown)) + '</div></div>';
+    // 비트처럼 제목줄이 없으니 **본문을 눌러** 연다.
+    el.querySelector(".body").addEventListener("click", () => {
+      s.open = !s.open; save(); render();
+    });
+    if (s.open) {
+      const pan = document.createElement("div");
+      pan.className = "panel";
+      pan.innerHTML =
+        '<label>지침 — 요약을 어떻게 고칠지</label><textarea class="memo" placeholder="예: 운 얘기를 앞으로 빼고, 마당 장면을 한 줄로 줄일 것."></textarea>' +
+        '<label>고친 요약 — 직접 쓸 때만</label><textarea class="fix" placeholder="비워 두면 지금 요약 그대로 갑니다."></textarea>' +
+        '<div class="row"><button data-a="src">' + (s.fix.trim() ? "지금 요약으로 되돌리기" : "지금 요약 넣기") + '</button>' +
+        '<button data-a="rev">고침 지우기</button></div>';
+      const m = pan.querySelector(".memo"), f = pan.querySelector(".fix");
+      m.value = s.memo; f.value = s.fix;
+      m.addEventListener("input", () => { s.memo = m.value; s.sent = false; save(); paint(); });
+      f.addEventListener("change", () => { s.fix = f.value; s.sent = false; save(); render(); });
+      pan.querySelector('[data-a="rev"]').addEventListener("click", () => { s.fix = ""; save(); render(); });
+      const src = pan.querySelector('[data-a="src"]');
+      if (!ps0.length) src.hidden = true;
+      let arm = false;
+      src.addEventListener("click", () => {
+        if (s.fix.trim() && !arm) {
+          arm = true; src.textContent = "한 번 더 — 덮어씁니다";
+          setTimeout(() => { if (arm) { arm = false; src.textContent = "지금 요약으로 되돌리기"; } }, 4000);
+          return;
+        }
+        s.fix = ps0.join("\n\n"); s.sent = false; save(); render();
+        toast("지금 요약을 넣었습니다.");
+      });
+      el.querySelector(".col").appendChild(pan);
+    }
+    doc.appendChild(el);
+    paint();
+    return;
+  }
+
+  // 요약만 있고 본문이 아직 없는 화. 빈 화면 대신 어디로 가야 하는지 알려 준다.
+  if (!E.beats.length) {
+    const hasSum = !!(E.sum && E.sum.length);
+    const s0 = S(sumId(E));
+    const on = askOf(s0) === "body";
+    doc.innerHTML = '<p class="hollow">이 화는 아직 본문이 없다.'
+      + (hasSum ? ' 줄거리는 요약 탭에 있다.' : '') + '</p>' +
+      (hasSum && !reading()
+        ? '<div class="row" style="justify-content:center"><button data-a="mkb">' +
+          (on ? "요청 취소 — 본문 만들기" : "요약으로 본문 만들기") + '</button></div>'
+        : '');
+    const mk = doc.querySelector('[data-a="mkb"]');
+    if (mk) mk.addEventListener("click", () => {
+      s0.ask = on ? "" : "body"; s0.sent = false; save(); render();
+      if (!on) toast("보내면 요약을 읽고 본문 비트를 만듭니다.");
+    });
+    paint();
+    return;
+  }
+
+  E.beats.forEach((b, i) => {
+    const s = S(b.id);
+    // 읽기 모드는 **지금 원고가 어떻게 읽히는가**를 보여준다.
+    // 고친 본문이 있으면 그쪽을, 삭제로 표시한 비트는 아예 뺀다.
+    if (reading() && s.cut) return;
+    const el = document.createElement("section");
+    el.className = "beat" + (s.cut ? " cut" : "") + (s.open ? " open" : "") + (s.fix.trim() ? " fixed" : "") + (s.pick && !reading() ? " picked" : "") + (doneOf(b, s) && !reading() ? " done" : "");
+    const shown = s.fix.trim() ? s.fix.trim().split(/\n\s*\n/) : b.ps;
+    // 고침이 붙었으면 처음부터 달라진 곳을 칠해 둔다. 꾹 누르면 같은 자리를
+    // 고치기 전 쪽에서 본다 — 양쪽 다 붉으니 무엇이 무엇으로 바뀌었는지 맞춰 볼 수 있다.
+    const plain = plainPs;
+    // **읽기 모드에서는 칠하지 않는다.** 그 모드는 원고가 어떻게 읽히는지만
+    // 보는 자리다. 붉은 글씨가 섞이면 그게 안 된다.
+    const mark = s.fix.trim() && !reading();
+    const rv = mark && PC ? diffBodyRev(b.ps, shown) : null;
+    const bodyNow = mark ? (rv ? rv.html : diffBody(b.ps, shown, "new")) : plain(shown);
+    // 대응 판본을 넘겨 보는 중이면 본문 자리에 그 비트를 띄운다. 고침·꾹 누르기는 쉰다.
+    const hasAlt = !reading() && b.alt && b.alt.length;
+    const al = hasAlt ? altOf(b) : null;
+    const editing = s.open && !reading() && !al;
+    const num = '<span class="n">' + String(i+1).padStart(2,"0") + '</span>';
+    el.innerHTML =
+      '<div class="gut mono' + (reading() ? '' : ' tap') + '" title="눌러서 고침 칸 열기">' +
+      (hasAlt ? '<span class="alt"><button data-alt="-1" title="앞 판본 대응 비트">&lt;</button>' + num +
+        '<button data-alt="1" title="다음 판본 대응 비트">&gt;</button></span>' : num) +
+      '<span>' + curLen(b) + '자</span>' +
+      (curLen(b) - lenOf(b) ? '<span class="d">' + (curLen(b) > lenOf(b) ? "+" : "\u2212") +
+        Math.abs(curLen(b) - lenOf(b)) + '</span>' : '') + '</div>' +
+      '<div class="col"><div class="hd"><h2>' + esc(ttlOf(b, s)) + '</h2>' +
+      // 패널이 열렸을 때만 제목 옆에 완성 체크와 제목 수정이 선다.
+      (s.open && !reading() ? '<label class="chk' + (doneOf(b, s) ? ' on' : '') + '" title="완성으로 표시하면 이 화 전체 문체 수정에서 빠진다">' +
+        '<input type="checkbox" data-a="done"' + (doneOf(b, s) ? ' checked' : '') + '>완성</label>' +
+        '<button class="ttlb" data-a="ttl">제목 수정</button>' : '') + '</div>' +
+      '<div class="body' + (al ? ' alting' : '') + '">' +
+      (al ? '<p class="alt-tag">' + esc(al.E.tab) + ' · ' + String(al.i+1).padStart(2,"0") + ' · ' +
+        esc(al.b.title) + ' — 보기만</p>' + plain(al.b.ps) : (editing ? '<textarea class="fixin" aria-label="이 비트 본문 고치기"></textarea>' : bodyNow)) + '</div></div>';
+    if (editing) {
+      const ta = el.querySelector(".fixin"), orig = b.ps.join("\n\n");
+      ta.value = s.fix.trim() ? s.fix : orig;
+      const fit = () => { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + 2 + "px"; };
+      requestAnimationFrame(fit);
+      ta.addEventListener("input", () => {
+        fit();
+        const v = ta.value.trim() === orig.trim() ? "" : ta.value;
+        s.fix = v; s.sent = false; save(); paint();
+      });
+    }
+    // 고침이 붙었으면 본문을 꾹 눌러 고치기 전 원본을 본다.
+    // 320밀리초를 넘겨야 한다. 그 전에 손가락이 10픽셀 넘게 움직이면
+    // 스크롤하려던 것이니 취소한다.
+    if (s.fix.trim() && !al && !editing) {
+      const body = el.querySelector(".body");
+      const now = bodyNow;
+      const was = '<p class="peek-tag">고치기 전</p>' +
+        (mark ? diffBody(b.ps, shown, "old") : plain(b.ps));
+      body.classList.add("peekable");
+      let timer = null, on = false, x0 = 0, y0 = 0;
+      const back = () => {
+        if (timer) { clearTimeout(timer); timer = null; }
+        if (!on) return;
+        on = false; body.innerHTML = now; body.classList.remove("peeking");
+        body.style.minHeight = "";
+      };
+      body.addEventListener("pointerdown", e => {
+        x0 = e.clientX; y0 = e.clientY;
+        timer = setTimeout(() => {
+          timer = null; on = true;
+          // 고치기 전이 더 짧으면 문단이 줄어들면서 아래가 위로 튄다.
+          // 손가락이 닿아 있는 동안은 높이를 묶어 둔다.
+          body.style.minHeight = body.offsetHeight + "px";
+          body.innerHTML = was; body.classList.add("peeking");
+        }, 320);
+      });
+      body.addEventListener("pointermove", e => {
+        if (!on && timer && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) {
+          clearTimeout(timer); timer = null;
+        }
+      });
+      ["pointerup", "pointercancel", "pointerleave"].forEach(k =>
+        body.addEventListener(k, back));
+      body.addEventListener("contextmenu", e => e.preventDefault());
+    }
+    // PC: 붉은 조각을 두 번 누르면 그 부분만 원래대로. 원문과 같아지면 고침을 지운다.
+    if (rv && !al && !editing) el.querySelector(".body").addEventListener("dblclick", e => {
+      const u = e.target.closest(".rv");
+      if (!u) return;
+      e.preventDefault();
+      const it = rv.units[+u.dataset.u];
+      if (!it) return;
+      undoRev = { id: b.id, fix: s.fix, sent: s.sent };
+      const nf = applyRev(shown, it).join("\n\n");
+      s.fix = nf === b.ps.join("\n\n") ? "" : nf;
+      s.sent = false; save(); render();
+      toast((s.fix ? "그 부분만 원래대로 돌렸습니다." : "원문과 같아져 고침을 지웠습니다.") + " 취소는 Ctrl+Z");
+    });
+
+    const hd = el.querySelector(".hd");
+    const chip = (cls, t) => { const x = document.createElement("span"); x.className = "flag " + cls; x.textContent = t; hd.appendChild(x); };
+    if (!reading()) {
+      if (doneOf(b, s) && !s.open) chip("done","완성");
+      if (s.memo.trim()) chip("note","지침");
+      if (s.fix.trim())  chip("note","고침");
+      if (s.styl)        chip("styl","문체 " + lvOf(s));
+      else if (s.pick)   chip("styl","선택");
+      if (s.cut)         chip("cut","삭제");
+      if (askOf(s) === "sug") chip("sug","제안 요청");
+      else if (sugOf(s).length) chip("sug","제안 " + sugOf(s).map(x => x.k).join(""));
+      if (s.sent)        chip("sent","보냄");
+      hd.addEventListener("click", () => { s.open = !s.open; save(); render(); });
+      const ck = hd.querySelector('[data-a="done"]');
+      if (ck) {
+        ck.closest("label").addEventListener("click", ev => ev.stopPropagation());
+        ck.addEventListener("change", () => {
+          s.done = ck.checked; if (s.done === !!b.done) delete s.done;
+          s.sent = false; save(); render();
+          toast(doneOf(b, s) ? "완성으로 표시했습니다. 이 화 전체 문체 수정에서 빠집니다." : "완성 표시를 풀었습니다.");
+        });
+      }
+      const tb = hd.querySelector('[data-a="ttl"]');
+      if (tb) tb.addEventListener("click", ev => {
+        ev.stopPropagation();
+        const h2 = hd.querySelector("h2"), inp = document.createElement("input");
+        inp.className = "ttl"; inp.value = ttlOf(b, s); inp.setAttribute("aria-label", "비트 제목");
+        h2.replaceWith(inp); tb.hidden = true; inp.focus(); inp.select();
+        let done = false;
+        const fin = keep => {
+          if (done) return; done = true;
+          if (keep) { const v = inp.value.trim(); s.ttl = (!v || v === b.title) ? "" : v; if (!s.ttl) delete s.ttl; s.sent = false; save(); }
+          render();
+        };
+        inp.addEventListener("click", e2 => e2.stopPropagation());
+        inp.addEventListener("keydown", e2 => { if (e2.key === "Enter") { e2.preventDefault(); fin(true); } else if (e2.key === "Escape") fin(false); });
+        inp.addEventListener("blur", () => fin(true));
+      });
+      // 가장자리(번호 칸)를 눌러도 제목처럼 패널이 열리고 닫힌다. 폰에서 제목보다 누르기 쉽다.
+      // 문체 수정 고르기는 패널의 단추로만 한다 (2026-10-23 사용자 — 고침을 더 자주 연다).
+      el.querySelector(".gut").addEventListener("click", () => { s.open = !s.open; save(); render(); });
+      // < > 는 패널을 열지 않는다. 제 본문(0)과 대응 판본들을 한 바퀴 돈다.
+      Array.prototype.forEach.call(el.querySelectorAll("[data-alt]"), x => x.addEventListener("click", ev => {
+        ev.stopPropagation();
+        const n = b.alt.length + 1;
+        ALT[b.id] = ((ALT[b.id] || 0) + (+x.dataset.alt) + n) % n;
+        render();
+      }));
+    }
+    if (s.open && !reading()) {
+      const pan = document.createElement("div");
+      pan.className = "panel";
+      const sg = sugOf(s), sv = Math.min(SUGV[b.id] || 0, Math.max(sg.length - 1, 0)), cs = sg[sv];
+      pan.innerHTML =
+        (cs ? '<label>수정 제안 — 넘겨 보고 하나를 고른다</label><div class="sugbox"><div class="sugtabs">' +
+          sg.map((x, j) => '<button data-sv="' + j + '" aria-current="' + (j === sv) + '">' + esc(x.k) +
+            (s.sugSel === x.k ? " \u2713" : "") + '</button>').join("") +
+          '<span class="sp"></span><button data-a="sugpick">' + (s.sugSel === cs.k ? "다시 넣기" : "이 안으로") + '</button></div>' +
+          '<p class="sugsum">' + esc(cs.sum || "") + '</p>' +
+          '<div class="sugbody">' + diffBody(b.ps, (cs.fix || "").trim().split(/\n\s*\n/), "new") + '</div></div>' : "") +
+        '<label>지침 — 어떻게 고칠지</label><textarea class="memo" placeholder="예: 앞 세 줄이 늘어진다. 대사로 바꿀 것."></textarea>' +
+        '<div class="row">' + (s.fix.trim() ? '<button data-a="src">원본으로 되돌리기</button>' : '') +
+        '<button data-a="cut">' + (s.cut ? "삭제 취소" : "이 비트 삭제") + '</button>' +
+        '<button data-a="close">닫기</button>' +
+        '<button data-a="styl">' + (s.styl ? "문체 " + lvOf(s) + " 해제" : (s.pick ? "\u2713 문체 선택됨" : "문체 수정 선택")) + '</button>' +
+        (SUGGEST ? '<button data-a="sugq">' + (askOf(s) === "sug" ? "\u2713 제안 요청됨" : "수정 제안 요청") + '</button>' : "") + '</div>';
+      const m = pan.querySelector(".memo");
+      m.value = s.memo;
+      m.addEventListener("input", () => { s.memo = m.value; s.sent = false; save(); paint(); });
+      pan.querySelector('[data-a="cut"]').addEventListener("click", () => { s.cut = !s.cut; s.sent = false; save(); render(); });
+      pan.querySelector('[data-a="close"]').addEventListener("click", () => { s.open = false; save(); render(); });
+      // 비트에서는 **고르기만** 한다. 번호는 머리의 「문체 수정」 창에서 고른 비트에
+      // 한꺼번에 건다 (2026-10-17 사용자). 이미 번호가 걸렸으면 이 단추가 해제다.
+      pan.querySelector('[data-a="styl"]').addEventListener("click", () => {
+        if (s.styl) { s.styl = 0; s.sent = false; } else togglePick(s);
+        save(); render();
+      });
+      // 원본을 고침 칸에 그대로 넣는다. 한 줄만 고치려고 다 받아치는 일이 없도록.
+      // 이미 쓴 게 있으면 한 번에 덮지 않는다 — confirm() 은 이 틀 안에서 막힐 수
+      // 있으니 두 번 눌러야 덮이게 했다.
+      const src = pan.querySelector('[data-a="src"]');
+      let arm = false;
+      if (src) src.addEventListener("click", () => {
+        if (!arm) {
+          arm = true; src.textContent = "한 번 더 — 고친 것을 버립니다";
+          setTimeout(() => { if (arm) { arm = false; src.textContent = "원본으로 되돌리기"; } }, 4000);
+          return;
+        }
+        s.fix = ""; s.sent = false; save(); render();
+        toast("원본으로 되돌렸습니다.");
+      });
+      // 수정 제안 — 탭은 보기만, 「이 안으로」가 고친 본문 칸에 넣는다. 넣은 뒤 손봐도 된다.
+      Array.prototype.forEach.call(pan.querySelectorAll("[data-sv]"), x => x.addEventListener("click", () => {
+        SUGV[b.id] = +x.dataset.sv; render();
+      }));
+      const sp = pan.querySelector('[data-a="sugpick"]');
+      if (sp) sp.addEventListener("click", () => {
+        s.fix = (cs.fix || "").trim(); s.sugSel = cs.k; s.sent = false; save(); render();
+        toast(cs.k + "안을 고친 본문에 넣었습니다. 손본 뒤 보내면 확정입니다.");
+      });
+      const sq = pan.querySelector('[data-a="sugq"]');
+      if (sq) sq.addEventListener("click", () => {
+        s.ask = askOf(s) === "sug" ? "" : "sug"; s.sent = false; save(); render();
+        if (s.ask) toast("보내면 이 칸에 A·B·C 세 안이 옵니다. 지침에 방향을 적으면 그쪽으로 뽑습니다.");
+      });
+      el.querySelector(".col").appendChild(pan);
+    }
+    doc.appendChild(el);
+  });
+  paint();
+}
+
+function paint(){
+  // 전체 합계가 아니라 **지금 보고 있는 화**만 센다. 한 화를 고치는 중에
+  // 필요한 숫자는 그 화의 자수지 전체 자수가 아니다.
+  const e = ep(cur);
+  // 요약 탭은 표시를 안 받는다. 지침·삭제 수를 찍을 자리가 아니라 요약 자수만 찍는다.
+  if (summing()) {
+    const sm = STATE[sumId(e)];
+    const ps = (sm && sm.fix.trim()) ? sm.fix.trim().split(/\n\s*\n/) : (e.sum || []);
+    const n = ps.filter(q => q !== BREAK)
+      .reduce((a, q) => a + q.replace(/[\s.,!?'"‘’“”]/g, "").length, 0);
+    const on = sm && (sm.memo.trim() || sm.fix.trim() || askOf(sm));
+    document.getElementById("stat").textContent =
+      e.tab + " · 요약 " + n.toLocaleString() + "자" +
+      (on ? " · " + [askOf(sm) && "요청", sm.memo.trim() && "지침", sm.fix.trim() && "고침"]
+              .filter(Boolean).join(" ") : "");
+    tabs();
+    return;
+  }
+  let notes = 0, cuts = 0, chars = 0;
+  e.beats.forEach(b => {
+    const s = STATE[b.id];
+    if (s && (s.memo.trim() || s.fix.trim())) notes++;
+    if (s && s.cut) cuts++;
+    if (!(s && s.cut)) chars += curLen(b);
+  });
+  const base = e.beats.reduce((n,b) => n + lenOf(b), 0);
+  const d = chars - base;
+  const pn = pickCount();
+  document.getElementById("styl").textContent = "문체 수정" + (pn ? " · " + pn : "");
+  { const kb = document.getElementById("kind");
+    kb.hidden = !KINDS || !!e.notes;
+    if (KINDS) { kb.textContent = kindOf(e); kb.classList.toggle("solid", kindOf(e) === "큰그림"); } }
+  document.getElementById("stat").textContent = reading()
+    ? e.tab + " · " + chars.toLocaleString() + "자"
+    : e.tab + " · 지침 " + notes + " · 삭제 " + cuts + " · " +
+      chars.toLocaleString() + "자" + (d ? (d > 0 ? " (+" : " (\u2212") + Math.abs(d).toLocaleString() + ")" : "");
+  tabs();
+}
+
+function report(){
+  const L = [];
+  EPS.forEach(e => {
+    const rows = e.beats.map((b,i) => [b,i]).filter(([b]) => marked(b.id));
+    const sm = marked(sumId(e)) ? STATE[sumId(e)] : null;
+    if (!rows.length && !sm && !marked(kindId(e))) return;
+    const km = marked(kindId(e));
+    L.push("【" + e.title + "】" + (KINDS ? " [" + kindOf(e) + "]" : ""), "");
+    if (km) L.push("종류 바꿈: 이 화를 " + kindOf(e) + (kindOf(e) === "큰그림"
+      ? "으로 다룸 (설계·시놉시스. 현재형 요약, 대사·묘사 없이)" : "으로 다룸 (원고. 문체 지침대로 소설 문장)"), "");
+    // 요약은 비트가 아니라 **화 하나짜리 글**이다. 비트 목록보다 먼저 싣는다.
+    if (sm) {
+      L.push("■ 요약 — 이 화 전체를 한 덩어리로");
+      if (askOf(sm)) L.push("요청: " + ASK[askOf(sm)]);
+      if (sm.memo.trim()) L.push("지침: " + sm.memo.trim());
+      if (sm.fix.trim())  L.push("고친 요약:", sm.fix.trim());
+      L.push("");
+    }
+    rows.forEach(([b,i]) => {
+      const s = STATE[b.id];
+      L.push("■ " + String(i+1).padStart(2,"0") + " " + b.title +
+        (s.cut ? "  [삭제]" : "") + (s.styl ? "  [문체 " + lvOf(s) + "]" : "") + (doneOf(b, s) ? "  [완성]" : ""));
+      if (typeof s.done === "boolean") L.push("완성: " + (s.done ? "체크" : "해제"));
+      if ((s.ttl || "").trim()) L.push("제목 바꿈: " + s.ttl.trim());
+      if (askOf(s) === "sug") L.push("요청: " + ASK.sug);
+      if (s.memo.trim()) L.push("지침: " + s.memo.trim());
+      if (s.sugSel && s.fix.trim()) L.push("고른 안: " + s.sugSel);
+      if (s.fix.trim())  L.push("고친 본문:", s.fix.trim());
+      if (lvOf(s) === 6) {
+        const r = t6scan(b.ps);
+        r.hits.slice(0, 12).forEach(h => L.push("  걸림 [" + h[1] + "] " + (h[2].length > 60 ? h[2].slice(0, 60) + "\u2026" : h[2])));
+        L.push("  지표: 조각문 " + r.frag + "% · 쉼표 문장 " + r.comma + "% · 길이 편차 " + r.sd);
+      }
+      L.push("");
+    });
+  });
+  // 교정지에서 고친 문체 지침. 비트 표시가 없어도 이것만으로 보낼 수 있다.
+  const g = G();
+  if (g) {
+    L.push("※ [문체 지침 고침] 사람이 교정지에서 문체 지침을 고쳤다. 지침반영.py 로 문서에 반영하고, 이번 문체 요청도 이 지침대로 할 것.");
+    if (typeof g.points === "string") L.push("[문체 포인트 전체]", g.points.trim(), "");
+    Object.keys(g.types || {}).sort((a, b) => a - b).forEach(v => L.push("[타입 " + v + "]", g.types[v].trim(), ""));
+  }
+  if (!L.length) return "";
+  // 문체 요청이 하나라도 있으면 무엇을 해 달라는 것인지 맨 위에 못 박는다.
+  const lvs = [...new Set(EPS.flatMap(e => e.beats.map(b => lvOf(STATE[b.id]))))]
+    .filter(Boolean).sort();
+  if (lvs.length)
+    L.unshift("※ [문체 n] 표시한 비트는 「문체 예시포함.md」 기준으로 고쳐 **고침 본문**에 넣을 것.",
+              "   원본 md 는 건드리지 말 것. n 은 어떤 타입으로 손볼지다.",
+              ...lvs.map(v => "   " + lvNow(v)),
+              ...(lvs.includes(6) ? ["   6번은 「작업시 필독/문체 6 티 빼기.md」 기준. 걸린 줄은 비트마다 적어 둔다."] : []), "");
+  return L.join("\n");
+}
+
+let toastTimer;
+function toast(msg, bad){
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.toggle("bad", !!bad); t.classList.add("on");
+  // 머리 바로 아래에 띄운다. 아래쪽은 비트 칸 단추를, 맨 위는 머리를 가린다 (2026-11-04)
+  const bar = document.querySelector(".bar"); t.style.top = Math.max(8, bar ? bar.getBoundingClientRect().bottom + 8 : 8) + "px";
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("on"), 2600);
+}
+
+document.getElementById("copy").addEventListener("click", () => {
+  const txt = report();
+  if (!txt) return toast("표시한 비트가 없습니다. 본문 전체는 「전문 복사」로 가져갑니다.", true);
+  document.getElementById("out").value = txt;
+  document.getElementById("dlg").showModal();
+});
+document.getElementById("dcopy").addEventListener("click", async () => {
+  const ta = document.getElementById("out"); ta.select();
+  try { await navigator.clipboard.writeText(ta.value); } catch (e) { document.execCommand("copy"); }
+  toast("복사했습니다.");
+});
+document.getElementById("dclose").addEventListener("click", () => document.getElementById("dlg").close());
+
+// 읽기 모드에 보이는 그대로를 글로 만든다. 고침이 있으면 고침을, 삭제한 비트는 뺀다.
+// 문단 사이는 빈 줄 하나 — 화면의 간격과 같은 뜻이다.
+function fullText(){
+  const e = ep(cur), out = [];
+  e.beats.forEach(b => {
+    const s = S(b.id);
+    if (s.cut) return;
+    const ps = s.fix.trim() ? s.fix.trim().split(/\n\s*\n/) : b.ps;
+    ps.forEach(p => { const t = p.trim(); if (t && !isImg(t)) out.push(t); });
+  });
+  return out.join("\n\n");
+}
+
+document.getElementById("rcopy").addEventListener("click", async () => {
+  const txt = fullText();
+  if (!txt) return toast("복사할 본문이 없습니다.", true);
+  try {
+    await navigator.clipboard.writeText(txt);
+    toast(ep(cur).tab + " 전문을 복사했습니다. " + nchar(txt).toLocaleString() + "자");
+  } catch (err) {
+    // 클립보드가 막히는 자리가 있다. 그럴 때는 창을 열어 손으로 가져가게 한다.
+    document.getElementById("out").value = txt;
+    document.getElementById("dlg").showModal();
+  }
+});
+
+function buildDoc(state){
+  // 자리표시자를 **쪼개서** 만든다. 통째로 적으면 생성기의 치환이 이 코드까지
+  // 덮어써서 스크립트가 통째로 깨진다. 실제로 한 번 그렇게 죽였다.
+  const P_ST = "__ST" + "ATE__";
+  const P_TP = '"__T' + 'PL__"';
+  // 순서도 중요하다 — 상태를 먼저 치우고 원본 틀을 나중에 심는다.
+  // 함수 치환은 원고에 $& 같은 패턴이 있어도 안전하게 하려는 것이다.
+  const st = JSON.stringify(state).replace(/<\//g, "<\\/");
+  const tp = JSON.stringify(TEMPLATE).replace(/<\//g, "<\\/");
+  return TEMPLATE.replace(P_ST, () => st).replace(P_TP, () => tp);
+}
+
+const sendBtn = document.getElementById("send");
+sendBtn.disabled = true;
+// 자동 보내기로 새로 고쳐질 때 보던 화와 자리를 적어 둔다. 다시 열리면 거기로 돌아간다.
+const VKEY = "unified-proof-view";
+// 보낸 뒤로 손댄 칸이 있는지. 손대지 않았으면 자동으로 다시 보내지 않는다.
+const dirty = () => Object.keys(STATE).some(k => marked(k) && !STATE[k].sent) || gDirty();
+// ── 콘솔 알림 (2026-10-28) ───────────────────────────────────────────
+// 런타임 0.2.92부터 발행만으로는 콘솔이 깨지 않는다. 사람이 직접 누른 보내기일 때만
+// comments.sendToClaude 로 짧은 알림을 먼저 보내고, 발행은 마지막에 한다 — 발행이
+// 성공하면 이 화면이 곧바로 새로 고쳐지기 때문이다. 알림에는 명령·판본·표시 칸 수만
+// 싣는다(댓글 한도 4KB). 내용은 바로 뒤에 발행되는 판의 상태에서 클로드가 읽는다.
+// 자동 보내기(화면을 떠날 때)는 손 동작이 아니라 알림을 못 보낸다. 저장만 한다.
+let cm = null, cmState = "off";
+async function cmCheck(){
+  if (!cm) { cmState = "off"; return cmState; }
+  try { cmState = await cm.canSendToClaude(); } catch (e) { cmState = "off"; }
+  sendBtn.title = cmState === "available" ? "저장하고 콘솔로 알림을 보냅니다"
+    : "저장만 됩니다. 콘솔에 명령을 쳐 주세요";
+  return cmState;
+}
+function pingText(cmd){
+  const keys = Object.keys(STATE).filter(k => marked(k));
+  const n = { "고침":0, "지침":0, "문체":0, "삭제":0, "요청":0, "종류":0 };
+  keys.forEach(k => {
+    const s = STATE[k];
+    if ((s.fix || "").trim()) n["고침"]++;
+    if ((s.memo || "").trim()) n["지침"]++;
+    if (s.styl) n["문체"]++;
+    if (s.cut) n["삭제"]++;
+    if (askOf(s)) n["요청"]++;
+    if (s.kind) n["종류"]++;
+  });
+  if (G()) n["문체 지침 고침"] = 1;
+  const parts = Object.keys(n).filter(k => n[k]).map(k => k + " " + n[k]);
+  let ids = keys.join(", ");
+  if (ids.length > 1500) ids = ids.slice(0, 1500) + " \u2026";
+  return "[보내기] 명령: " + cmd + "\n" + document.title + " \u00b7 판본 " + STAMP + "\n"
+    + "표시 " + keys.length + "칸" + (parts.length ? " (" + parts.join(" \u00b7 ") + ")" : "") + "\n"
+    + "칸: " + ids + "\n"
+    + "\u203b 내용은 이 알림 바로 뒤에 발행되는 판의 상태에 있음";
+}
+
+let sending = false;
+async function doSend(api, auto){
+  if (sending) return;
+  // 고친 본문 칸은 초점이 빠질 때 저장된다. 칸에 손을 둔 채 떠나도 잃지 않게 먼저 저장시킨다.
+  const a = document.activeElement;
+  if (a && a.tagName === "TEXTAREA") a.dispatchEvent(new Event("change"));
+  const txt = report();
+  if (!txt) { if (!auto) toast("표시한 비트가 없습니다.", true); return; }
+  if (auto && !dirty()) return;
+  sending = true;
+  sendBtn.disabled = true; sendBtn.textContent = "보내는 중";
+  const sent = JSON.parse(JSON.stringify(STATE));
+  Object.keys(sent).forEach(k => { if (marked(k) || k === GK) sent[k].sent = true; sent[k].open = false; });
+  // 폰 저장분에도 「보냄」을 먼저 적는다. 발행이 끝나면 페이지가 바로 새로 읽혀 뒤에 적을 틈이 없을 수 있고,
+  // 안 적으면 다음 판에서 이미 보낸 표시가 「안 보냄」으로 되살아난다. 실패하면 save() 로 되돌린다.
+  store(sent);
+  // 콘솔 알림 — 사람이 누른 보내기만, 발행보다 먼저.
+  let pinged = false, pingErr = "";
+  if (!auto && cm && cmState === "available") {
+    const cmd = (document.getElementById("cmd").value || "").trim() || defCmd();
+    try {
+      const anchor = await cm.anchorFor(sendBtn);
+      await cm.sendToClaude({ anchor: anchor, text: pingText(cmd) });
+      pinged = true;
+    } catch (e) { pingErr = (e && e.code) || "알 수 없음"; }
+  }
+  try { localStorage.setItem(VKEY, JSON.stringify({ cur: cur, y: window.scrollY, t: Date.now() })); } catch (e) {}
+  try {
+    await api.publish(buildDoc(sent));
+    Object.keys(STATE).forEach(k => { if (marked(k) || k === GK) STATE[k].sent = true; }); save();   // 새로 읽히기 전에 손대도 「보냄」이 남게
+    toast(auto ? "자동으로 저장했습니다."
+      : pinged ? "보냈습니다. 콘솔로 알림이 갔습니다."
+      : pingErr === "consent_required" ? "저장했습니다. 댓글 허락을 하신 뒤 다시 누르면 콘솔로 갑니다."
+      : "저장했습니다. 콘솔에 명령을 쳐 주세요.");
+  } catch (e) {
+    save();
+    sending = false;
+    sendBtn.disabled = false; sendBtn.textContent = "클로드에게 보내기";
+    toast((pinged ? "알림은 갔지만 저장에 실패했습니다. " : "")
+      + (e && e.code === "conflict" ? "다른 곳에서 먼저 저장됐습니다. 새로고침 후 다시." : "보내지 못했습니다. (" + ((e && e.code) || "알 수 없음") + ")"), true);
+  }
+}
+claude.use("comments").then(c => {
+  cm = c || null;
+  if (!cm) return;
+  cmCheck();
+  setInterval(cmCheck, 20000);
+}).catch(() => {});
+document.getElementById("cmd").addEventListener("keydown", e => {
+  if (e.key === "Enter") { e.preventDefault(); if (!sendBtn.disabled) sendBtn.click(); }
+});
+claude.use("artifact").then(api => {
+  if (!api) { sendBtn.textContent = "보내기 불가"; return; }
+  sendBtn.disabled = false;
+  sendBtn.addEventListener("click", () => doSend(api, false));
+  // 자동 보내기 (2026-10-27 사용자) — 고쳐 놓고 보내기를 깜빡하는 일이 잦다.
+  // 이 페이지를 떠나 대화창으로 가는 순간(창 초점이 빠지거나 화면이 가려질 때)
+  // 안 보낸 표시가 있으면 저장한다. 발행하면 열린 화면이 전부 새로 고쳐지므로
+  // 손이 이 페이지에 있는 동안에는 보내지 않는다. 콘솔 알림은 안 간다(손 동작이 아님).
+  window.addEventListener("blur", () => setTimeout(() => {
+    if (document.hidden || !document.hasFocus()) doSend(api, true);
+  }, 400));
+  document.addEventListener("visibilitychange", () => { if (document.hidden) doSend(api, true); });
+  window.addEventListener("pagehide", () => doSend(api, true));
+});
+
+// ── 머리 접기 ───────────────────────────────────────────
+// 본문이 바뀌어도 접어둔 사람은 접힌 채로 다시 온다. 판본 열쇠를 안 쓴다.
+const FKEY = "unified-proof-fold";
+const foldBtn = document.getElementById("fold");
+const setFold = on => {
+  document.body.classList.toggle("folded", on);
+  foldBtn.textContent = on ? "\u25be" : "\u25b4";
+  foldBtn.setAttribute("aria-label", on ? "머리 펼치기" : "머리 접기");
+  try { localStorage.setItem(FKEY, on ? "1" : "0"); } catch (e) {}
+};
+let folded = false;
+try { folded = localStorage.getItem(FKEY) === "1"; } catch (e) {}
+setFold(folded);
+foldBtn.addEventListener("click", () =>
+  setFold(!document.body.classList.contains("folded")));
+
+// ── 문체 수정 ───────────────────────────────────────────
+// 지침 원문을 보여주고, 어디에 걸지만 고른다. 발행은 보내기 하나로 모은다.
+// 여기서 따로 publish 하면 살아 있는 publish 가 둘이 된다.
+const sdlg = document.getElementById("sdlg");
+const stylBtn = document.getElementById("styl");
+if (!STYLE) stylBtn.style.display = "none";
+document.getElementById("srules").textContent = ptsNow();
+stylBtn.addEventListener("click", () => { paintPick(); if (gOn) { GD = null; gMode(false); } gPaint(); paintT6(); sdlg.showModal(); });
+document.getElementById("sclose").addEventListener("click", () => sdlg.close());
+
+// 타입은 창에서 고르고, 고른 값이 그대로 비트에 박힌다.
+// 기본은 1 — 묘사 깎기. 옛 2번 깎기를 합친 자리다 (2026-10-15).
+let SLV = 1;
+const lvrow = document.getElementById("lvrow"), lvdesc = document.getElementById("lvdesc");
+const lvName = v => v + " " + lvNow(v).split("\n")[0].replace(/^\d+\s*\u00b7\s*/, "").split(".")[0];
+for (let v = 1; v <= MAXLV; v++) {
+  const btn = document.createElement("button");
+  btn.textContent = lvName(v);
+  btn.addEventListener("click", () => { if (gOn) gKeep(); SLV = v; paintLv(); if (gOn) gShow(); });
+  lvrow.appendChild(btn);
+}
+function paintLv(){
+  [...lvrow.querySelectorAll("button")].forEach((b, i) =>
+    b.setAttribute("aria-current", i + 1 === SLV ? "true" : "false"));
+  lvdesc.textContent = lvNow(SLV);
+  paintT6();
+}
+// 지침 고치기. 고치는 동안의 글은 GD 에 모았다가 「저장」 때 처음 지침과 다른 것만 「_지침」 에 남긴다.
+// 처음 지침 = 이 교정지를 만들 때 실린 것(STYLE · LV). 같아지면 그 칸은 빠진다.
+let gOn = false, GD = null;
+const gedit = document.getElementById("gedit"), gtype = document.getElementById("gtype"), gpts = document.getElementById("gpts");
+function gPaint(){
+  document.getElementById("gmark").hidden = !G();
+  document.getElementById("srules").textContent = ptsNow();
+  [...lvrow.querySelectorAll("button")].forEach((b, i) => { b.textContent = lvName(i + 1); });
+  lvdesc.textContent = lvNow(SLV);
+}
+function gMode(on){
+  gOn = on;
+  gedit.hidden = !on;
+  ["lvdesc", "srules", "srow"].forEach(id => { document.getElementById(id).hidden = on; });
+  if (on) document.getElementById("t6").hidden = true; else paintT6();
+  document.getElementById("gopen").hidden = on;
+}
+function gKeep(){ if (GD) GD.types[SLV] = gtype.value; }
+function gShow(){ document.getElementById("gtn").textContent = SLV; gtype.value = GD && SLV in GD.types ? GD.types[SLV] : lvNow(SLV); }
+document.getElementById("gopen").addEventListener("click", () => {
+  GD = { types: {} }; gpts.value = ptsNow(); gShow(); gMode(true); gtype.focus();
+});
+document.getElementById("gcancel").addEventListener("click", () => { GD = null; gMode(false); });
+document.getElementById("greset").addEventListener("click", () => {
+  if (!GD) return;   // 고치기 중일 때만
+  gpts.value = STYLE; GD.types = {}; for (let v = 1; v <= MAXLV; v++) GD.types[v] = LV[v]; gShow();
+  toast("처음 지침을 채웠습니다. 저장해야 바뀝니다.");
+});
+document.getElementById("gsave").addEventListener("click", () => {
+  if (!GD) return;   // 고치기 중일 때만
+  gKeep();
+  const old = STATE[GK] || {}, types = Object.assign({}, old.types || {});
+  Object.keys(GD.types).forEach(v => { const t = GD.types[v].trim();
+    if (!t || t === LV[v].trim()) delete types[v]; else types[v] = t; });
+  const pts = gpts.value.trim();
+  const g = { memo:"", fix:"", cut:false, styl:0, pick:false, open:false, ask:"", types: types, sent: false };
+  if (pts && pts !== STYLE.trim()) g.points = pts;
+  if (typeof g.points === "string" || Object.keys(types).length) STATE[GK] = g; else delete STATE[GK];
+  GD = null; gMode(false); gPaint(); save(); render();
+  toast(G() ? "문체 지침을 고쳤습니다. 보내기를 누르면 문서에도 반영됩니다." : "처음 지침으로 돌아갔습니다.");
+});
+// 6번을 고르면 지금 화를 바로 훑어 보여 준다. 무엇이 걸리는지 보내기 전에 알 수 있게.
+function paintT6(){
+  const box = document.getElementById("t6"), e = ep(cur);
+  if (SLV !== 6 || !e) { box.hidden = true; return; }
+  const all = t6scan(e.beats.flatMap(b => b.ps));
+  const tr = all.hits.filter(h => h[0] === "번역").length;
+  const L = ["이 화 검사 · 번역투 " + tr + " · 쇠맛 " + (all.hits.length - tr),
+    "조각문 " + all.frag + "%" + (all.frag > T6LIM.frag ? " (경고선 " + T6LIM.frag + "% 넘음)" : "") +
+    " · 쉼표 문장 " + all.comma + "%" + (all.comma > T6LIM.comma ? " (경고선 넘음)" : "") +
+    " · 문장 길이 편차 " + all.sd];
+  e.beats.forEach((b, i) => {
+    const r = t6scan(b.ps);
+    if (!r.hits.length) return;
+    const c = {};
+    r.hits.forEach(h => { c[h[1]] = (c[h[1]] || 0) + 1; });
+    L.push(String(i + 1).padStart(2, "0") + "칸 · " + Object.entries(c).map(([k, v]) => k + " " + v).join(" · "));
+  });
+  box.textContent = L.join("\n");
+  box.hidden = false;
+}
+paintLv(); gPaint();
+
+// 고른 비트에 지금 고른 타입을 건다. 걸고 나면 고름 표시는 지운다 — 다음 묶음을
+// 따로 골라 다른 번호를 걸 수 있게. 「이 화 전체」는 고름과 상관없이 전부다.
+const askStyle = all => {
+  // 완성 체크한 비트는 「이 화 전체」에서 빠진다. 패널에서 직접 고른 것만 들어간다 (2026-11-01 사용자).
+  const picked = b => STATE[b.id] && STATE[b.id].pick;
+  const bs = ep(cur).beats.filter(b => all ? (picked(b) || !doneOf(b, STATE[b.id])) : picked(b));
+  const skip = all ? ep(cur).beats.length - bs.length : 0;
+  if (!bs.length) return toast(all ? "전부 완성 표시라 걸 비트가 없습니다. 고칠 비트는 패널에서 직접 고르세요." : "고른 비트가 없습니다. 비트 패널의 문체 수정 선택으로 고르세요.", true);
+  bs.forEach(b => { const s = S(b.id); s.styl = SLV; s.pick = false; s.sent = false; });
+  if (all) ep(cur).beats.forEach(b => { if (STATE[b.id]) STATE[b.id].pick = false; });
+  save(); render(); sdlg.close();
+  toast(bs.length + "개 비트에 문체 " + SLV + " 을 걸었습니다." + (skip ? " 완성 " + skip + "개는 뺐습니다." : "") + " 보내기를 누르세요.");
+};
+document.getElementById("sone").addEventListener("click", () => askStyle(false));
+document.getElementById("sall").addEventListener("click", () => askStyle(true));
+
+// ── 표시 지우기 ─────────────────────────────────────────
+// **이 버튼은 발행하지 않는다. 한 번 크게 당했다.**
+//
+// 처음에는 「최신으로」였다. 발행을 시도해 보고 conflict 가 나면 껍데기가
+// 최신 판으로 갈아 끼워 준다는 설계였다. 그런데 conflict 가 안 나는 경우가
+// 있었고, 그때 **옛 판을 들고 있던 화면이 자기 본문을 발행해서 최신 원고를
+// 두 판 전으로 되돌려 놓았다.** 표시를 지우자고 원고를 날린 것이다.
+//
+// 페이지는 자기가 최신인지 알 방법이 없다. 알 수 없는 것을 걸고 쓰기를
+// 하면 안 된다. 그래서 이 버튼은 **자기 브라우저 안에서만** 움직인다.
+//
+// 최신 판을 받는 길은 **링크를 다시 여는 것**이다. 머리의 판본 도장으로
+// 지금 보는 게 어느 판인지 확인한다.
+const updBtn = document.getElementById("upd");
+
+{
+  let arm = false;
+  const reset = () => { arm = false; updBtn.textContent = "표시 지우기"; };
+  updBtn.addEventListener("click", () => {
+    // 적어둔 게 있으면 한 번에 안 지운다. 지침은 다시 못 쓴다.
+    if (Object.keys(STATE).some(marked) && !arm) {
+      arm = true; updBtn.textContent = "한 번 더 \u2014 표시가 지워집니다";
+      setTimeout(reset, 4000);
+      return;
+    }
+    reset();
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    // 수정 제안(sug)은 클로드가 넣은 것이라 표시가 아니다. 지워도 세 안은 남긴다.
+    const keep = {};
+    Object.keys(STATE).forEach(k => { if (sugOf(STATE[k]).length) keep[k] = { memo:"", fix:"", cut:false, styl:0, pick:false, open:false, ask:"", sug: STATE[k].sug }; });
+    if (STATE[GK]) keep[GK] = STATE[GK];   // 고친 문체 지침은 표시가 아니다
+    STATE = keep; render();
+    toast("표시를 지웠습니다.");
+  });
+}
+
+// 큰그림/본문 고르기 (초고편집기 전용). 누를 때마다 지금 화의 종류를 뒤집는다.
+// 빌드 기본값으로 돌아오면 칸을 지워 표시가 남지 않게 한다.
+document.getElementById("kind").addEventListener("click", () => {
+  const E = ep(cur); if (!KINDS || !E) return;
+  const next = kindOf(E) === "큰그림" ? "본문" : "큰그림";
+  if (next === (E.kind || "본문")) delete STATE[kindId(E)];
+  else { const s = S(kindId(E)); s.kind = next; s.sent = false; }
+  save(); render();
+  toast(E.tab + "을(를) " + next + "(으)로 다룹니다." + (next === "큰그림" ? " 설계·시놉시스로 고칩니다." : " 원고 문장으로 고칩니다."));
+});
+
+// 수정 제안 (2026-10-31 사용자). 표시한 칸이 있으면 그 칸만, 없으면 이 화 전체에
+// 요청을 건다. 다 걸려 있으면 푼다. 보내면 명령 기본값이 '제안'이 된다.
+{
+  const sugBtn = document.getElementById("sug");
+  if (SUGGEST) {
+    sugBtn.hidden = false;
+    sugBtn.addEventListener("click", () => {
+      const E = ep(cur);
+      if (!E || !E.beats.length) return toast("이 화는 비트가 없습니다.", true);
+      const mk = E.beats.filter(b => marked(b.id) && askOf(STATE[b.id]) !== "sug");
+      const on = E.beats.filter(b => askOf(STATE[b.id]) === "sug");
+      const tg = mk.length ? mk : (on.length === E.beats.length ? [] : E.beats);
+      if (!tg.length) {
+        on.forEach(b => { STATE[b.id].ask = ""; });
+        save(); render(); return toast("수정 제안 요청을 풀었습니다.");
+      }
+      tg.forEach(b => { const s = S(b.id); s.ask = "sug"; s.sent = false; });
+      save(); render();
+      toast((mk.length ? "표시한 " : "이 화 전체 ") + tg.length + "칸에 수정 제안을 걸었습니다. 보내면 칸마다 A·B·C가 옵니다.");
+    });
+  }
+}
+
+function setMode(m){
+  MODE = m;
+  try { document.body.dataset.mode = m; } catch (e) {}
+  const box = document.getElementById("mode");
+  if (box) Array.prototype.forEach.call(box.querySelectorAll("button"),
+    b => b.setAttribute("aria-current", String(b.dataset.m === m)));
+  try { localStorage.setItem(MKEY, m); } catch (e) {}
+  render();
+}
+
+{
+  const box = document.getElementById("mode");
+  if (box) box.addEventListener("click", ev => {
+    const b = ev.target.closest && ev.target.closest("button[data-m]");
+    if (b) setMode(b.dataset.m);
+  });
+}
+
+// 자동 보내기로 새로 고쳐졌으면 보던 화와 자리로 돌아간다. 1분이 지난 기록은 버린다.
+let backY = null;
+try {
+  const v = JSON.parse(localStorage.getItem(VKEY) || "null");
+  localStorage.removeItem(VKEY);
+  if (v && Date.now() - v.t < 60000 && EPS.some(e => e.key === v.cur)) { cur = v.cur; backY = v.y; }
+} catch (e) {}
+setMode(MODE);
+if (CARRIED) toast("새 판입니다. 보내지 않았던 표시 " + CARRIED + "칸은 본문이 그대로라 살렸습니다.");
+if (backY) requestAnimationFrame(() => window.scrollTo(0, backY));
+</script>

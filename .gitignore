@@ -1,0 +1,11 @@
+.DS_Store
+쓰레기통/
+__pycache__/
+*.pyc
+node_modules/
+
+# 도구가 만드는 산출물
+본문/
+전체보기.html
+교정지.html
+작업시 필독/필독 전체보기.html

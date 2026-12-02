@@ -1,0 +1,235 @@
+<title>%TITLE% 교정지</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700&family=Noto+Sans+KR:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --paper:#e7e9e5; --card:#f1f2ef; --ink:#15181a; --dim:#666d6a; --faint:#8d938f;
+  --rule:#c7ccc6; --hair:#d8dcd7; --accent:#2e5b5e; --accent-soft:#2e5b5e1f;
+  --mark:#9e4a32; --mark-soft:#9e4a3218;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#131618; --card:#1a1e20; --ink:#dfe3e0; --dim:#8f9793; --faint:#6d7570;
+  --rule:#2c3234; --hair:#242a2c; --accent:#6fa8a4; --accent-soft:#6fa8a422;
+  --mark:#c9705a; --mark-soft:#c9705a1f;
+}}
+:root[data-theme="dark"]{
+  --paper:#131618; --card:#1a1e20; --ink:#dfe3e0; --dim:#8f9793; --faint:#6d7570;
+  --rule:#2c3234; --hair:#242a2c; --accent:#6fa8a4; --accent-soft:#6fa8a422;
+  --mark:#c9705a; --mark-soft:#c9705a1f;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font-family:"Noto Sans KR",system-ui,sans-serif;line-height:1.85;
+  -webkit-font-smoothing:antialiased}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+
+/* ---- top bar ---- */
+.bar{position:sticky;top:0;z-index:20;background:var(--paper);
+  border-bottom:1px solid var(--rule);
+  display:flex;align-items:baseline;gap:1rem;flex-wrap:wrap;
+  padding:.85rem max(1.25rem,calc(50% - 30rem))}
+.bar h1{font-family:"Noto Serif KR",serif;font-size:1.05rem;font-weight:700;margin:0;letter-spacing:-.01em}
+.bar .sub{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+.spacer{flex:1 1 auto;min-width:1rem}
+.stat{font-size:.78rem;color:var(--dim)}
+.stat b{color:var(--accent);font-weight:500}
+button{font:inherit;font-size:.8rem;cursor:pointer;border-radius:.2rem;
+  border:1px solid var(--rule);background:var(--card);color:var(--ink);
+  padding:.32rem .8rem;transition:border-color .12s,color .12s}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button.solid{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+button.solid:hover{opacity:.88;color:var(--paper)}
+
+/* ---- sheet ---- */
+.sheet{max-width:62rem;margin:0 auto;padding:1.75rem 1.25rem 7rem}
+.lede{color:var(--dim);font-size:.86rem;max-width:34rem;margin:0 0 2rem;
+  padding-left:.9rem;border-left:2px solid var(--rule)}
+
+.beat{display:grid;grid-template-columns:3.2rem 1fr;gap:0 1.1rem;
+  border-top:1px solid var(--hair);padding:1.1rem 0}
+.beat:first-of-type{border-top:1px solid var(--rule)}
+.gut{font-size:.74rem;color:var(--faint);padding-top:.35rem;
+  display:flex;flex-direction:column;gap:.3rem;align-items:flex-start}
+.gut .n{font-size:.9rem;color:var(--dim)}
+.gut .len{font-size:.68rem}
+.col{min-width:0}
+.hd{display:flex;align-items:baseline;gap:.6rem;flex-wrap:wrap;
+  cursor:pointer;user-select:none;margin:0 0 .5rem}
+.hd h2{font-family:"Noto Serif KR",serif;font-size:.98rem;font-weight:500;margin:0;
+  text-wrap:balance}
+.flag{font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;
+  padding:.1rem .42rem;border-radius:.15rem;font-family:"IBM Plex Mono",monospace}
+.flag.note{background:var(--accent-soft);color:var(--accent)}
+.flag.cut{background:var(--mark-soft);color:var(--mark)}
+.body p{margin:0 0 .75rem;font-size:.94rem;word-break:keep-all}
+.body p:last-child{margin-bottom:0}
+.body p.br{text-align:center;letter-spacing:.55em;color:var(--faint);margin:1.4rem 0}
+.beat.cut .body{opacity:.34;text-decoration:line-through;text-decoration-thickness:1px}
+.beat.open{background:var(--card);border-radius:.3rem;
+  box-shadow:0 0 0 1px var(--hair);padding:1.1rem .9rem}
+
+.panel{margin-top:1rem;padding-top:.9rem;border-top:1px dashed var(--rule);
+  display:flex;flex-direction:column;gap:.55rem}
+.panel label{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);
+  font-family:"IBM Plex Mono",monospace}
+textarea{width:100%;background:var(--paper);color:var(--ink);
+  border:1px solid var(--rule);border-radius:.2rem;padding:.55rem .65rem;
+  font-family:inherit;font-size:.9rem;line-height:1.75;resize:vertical}
+textarea:focus{outline:none;border-color:var(--accent)}
+textarea.fix{min-height:7rem;font-size:.88rem}
+textarea.memo{min-height:3.4rem}
+.row{display:flex;gap:.45rem;flex-wrap:wrap;align-items:center}
+
+/* ---- export ---- */
+dialog{border:1px solid var(--rule);border-radius:.35rem;background:var(--card);color:var(--ink);
+  padding:0;max-width:44rem;width:92vw}
+dialog::backdrop{background:#0008}
+.dlg-hd{display:flex;align-items:center;gap:.7rem;padding:.8rem 1rem;border-bottom:1px solid var(--rule)}
+.dlg-hd strong{font-family:"Noto Serif KR",serif;font-size:.95rem}
+.dlg-bd{padding:1rem}
+.dlg-bd textarea{min-height:22rem;font-family:"IBM Plex Mono",monospace;font-size:.78rem;line-height:1.7}
+@media (max-width:640px){
+  .beat{grid-template-columns:1fr;gap:.35rem}
+  .gut{flex-direction:row;gap:.7rem;padding-top:0}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="bar">
+  <h1>%TITLE% 교정지</h1>
+  <span class="sub mono">%SUB%</span>
+  <span class="spacer"></span>
+  <span class="stat mono" id="stat"></span>
+  <button id="reset">초기화</button>
+  <button class="solid" id="export">지침 내보내기</button>
+</div>
+
+<div class="sheet">
+  <p class="lede">비트 제목을 누르면 그 아래로 지침 칸이 열립니다. <b>지침</b>에는 고쳐야 할 방향을 적고, 직접 고칠 때는 <b>고친 본문</b>에 씁니다. 통째로 뺄 비트는 <b>삭제</b>로 표시하세요. 다 적었으면 위의 <b>지침 내보내기</b>로 복사해서 대화에 붙여넣으면 됩니다. 적은 내용은 이 브라우저에 저장됩니다.</p>
+  <div id="doc"></div>
+</div>
+
+<dialog id="dlg">
+  <div class="dlg-hd">
+    <strong>지침 내보내기</strong>
+    <span class="spacer"></span>
+    <button id="copy">복사</button>
+    <button id="close">닫기</button>
+  </div>
+  <div class="dlg-bd"><textarea id="out" readonly></textarea></div>
+</dialog>
+
+<script>
+const BEATS = %DATA%;
+const KEY = "%KEY%";
+let st = {};
+try { st = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch(e) { st = {}; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(e){} };
+const S = id => st[id] || (st[id] = { memo:"", fix:"", cut:false, open:false });
+const esc = s => s.replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+// 장면 구분선. 도구/공통.py 의 BREAK 과 같아야 한다.
+const BREAK = "+***+";
+const textOf = b => b.ps.filter(p => p !== BREAK).join("\n\n");
+const lenOf  = b => b.ps.filter(p => p !== BREAK).reduce((n,p) => n + p.length, 0);
+
+function render(){
+  const doc = document.getElementById("doc");
+  doc.innerHTML = "";
+  BEATS.forEach((b, i) => {
+    const s = S(b.id);
+    const el = document.createElement("section");
+    el.className = "beat" + (s.cut ? " cut" : "") + (s.open ? " open" : "");
+    const shown = (s.fix.trim() ? s.fix.trim().split(/\n\s*\n/) : b.ps);
+    el.innerHTML =
+      '<div class="gut mono"><span class="n">' + String(i+1).padStart(2,"0") + '</span>' +
+      '<span class="len">' + lenOf(b) + '자</span></div>' +
+      '<div class="col">' +
+        '<div class="hd"><h2>' + esc(b.title) + '</h2>' +
+        (s.memo.trim() ? '<span class="flag note">지침</span>' : "") +
+        (s.fix.trim()  ? '<span class="flag note">고침</span>' : "") +
+        (s.cut         ? '<span class="flag cut">삭제</span>' : "") +
+        '</div>' +
+        '<div class="body">' +
+          shown.map(p => p === BREAK
+            ? '<p class="br">* * *</p>'
+            : "<p>" + esc(p) + "</p>").join("") +
+        '</div>' +
+      '</div>';
+    el.querySelector(".hd").addEventListener("click", () => { s.open = !s.open; save(); render(); });
+    if (s.open) {
+      const pan = document.createElement("div");
+      pan.className = "panel";
+      pan.innerHTML =
+        '<label for="m-'+b.id+'">지침 — 어떻게 고칠지</label>' +
+        '<textarea class="memo" id="m-'+b.id+'" placeholder="예: 앞 세 줄이 늘어진다. 대사로 바꿀 것."></textarea>' +
+        '<label for="f-'+b.id+'">고친 본문 — 직접 쓸 때만</label>' +
+        '<textarea class="fix" id="f-'+b.id+'" placeholder="비워 두면 원본 그대로 갑니다."></textarea>' +
+        '<div class="row"><button data-act="cut">' + (s.cut ? "삭제 취소" : "이 비트 삭제") + '</button>' +
+        '<button data-act="revert">고침 지우기</button></div>';
+      const m = pan.querySelector(".memo"), f = pan.querySelector(".fix");
+      m.value = s.memo; f.value = s.fix;
+      m.addEventListener("input", () => { s.memo = m.value; save(); paint(); });
+      f.addEventListener("change", () => { s.fix = f.value; save(); render(); });
+      pan.querySelector('[data-act="cut"]').addEventListener("click", () => { s.cut = !s.cut; save(); render(); });
+      pan.querySelector('[data-act="revert"]').addEventListener("click", () => { s.fix = ""; save(); render(); });
+      el.querySelector(".col").appendChild(pan);
+    }
+    doc.appendChild(el);
+  });
+  paint();
+}
+
+function paint(){
+  let notes = 0, cuts = 0, chars = 0;
+  BEATS.forEach(b => {
+    const s = S(b.id);
+    if (s.memo.trim() || s.fix.trim()) notes++;
+    if (s.cut) cuts++;
+    if (!s.cut) chars += s.fix.trim() ? s.fix.trim().replace(/[\s.,!?'"‘’“”]/g,"").length : lenOf(b);
+  });
+  document.getElementById("stat").textContent =
+    "비트 " + BEATS.length + " · 지침 " + notes + " · 삭제 " + cuts + " · " + chars.toLocaleString() + "자";
+  BEATS.forEach((b,i) => {
+    const s = st[b.id]; if (!s) return;
+    const sec = document.querySelectorAll(".beat")[i]; if (!sec) return;
+    const hd = sec.querySelector(".hd");
+    hd.querySelectorAll(".flag").forEach(n => n.remove());
+    const add = (cls, t) => { const x = document.createElement("span"); x.className = "flag " + cls; x.textContent = t; hd.appendChild(x); };
+    if (s.memo.trim()) add("note","지침");
+    if (s.fix.trim())  add("note","고침");
+    if (s.cut)         add("cut","삭제");
+  });
+}
+
+document.getElementById("export").addEventListener("click", () => {
+  const L = ["%TITLE% 교정지 — 지침", ""];
+  let any = false;
+  BEATS.forEach((b,i) => {
+    const s = S(b.id);
+    if (!s.memo.trim() && !s.fix.trim() && !s.cut) return;
+    any = true;
+    L.push("■ " + String(i+1).padStart(2,"0") + " " + b.title + (s.cut ? "  [삭제]" : ""));
+    if (s.memo.trim()) L.push("지침: " + s.memo.trim());
+    if (s.fix.trim())  L.push("고친 본문:", s.fix.trim());
+    L.push("");
+  });
+  if (!any) L.push("(표시한 비트가 없습니다)");
+  document.getElementById("out").value = L.join("\n");
+  document.getElementById("dlg").showModal();
+});
+document.getElementById("copy").addEventListener("click", async () => {
+  const ta = document.getElementById("out");
+  ta.select();
+  try { await navigator.clipboard.writeText(ta.value); } catch(e) { document.execCommand("copy"); }
+  const btn = document.getElementById("copy");
+  btn.textContent = "복사됨"; setTimeout(() => btn.textContent = "복사", 1400);
+});
+document.getElementById("close").addEventListener("click", () => document.getElementById("dlg").close());
+document.getElementById("reset").addEventListener("click", () => {
+  if (!confirm("적어둔 지침과 고친 본문을 전부 지웁니다. 계속할까요?")) return;
+  st = {}; save(); render();
+});
+render();
+</script>

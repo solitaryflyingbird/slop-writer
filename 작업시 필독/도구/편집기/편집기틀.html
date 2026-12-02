@@ -1,0 +1,76 @@
+<!-- ============================================================
+     비트 편집기 — 화별 틀
+     ------------------------------------------------------------
+     새 화 편집기를 만들 때 이 파일을 복사해 루트에 `N화 편집기.html`로 두고,
+     아래 EP / BEATS 두 곳만 채운다. 나머지는 건드릴 필요 없다.
+
+       EP    — 화 번호·제목·저장 키
+       BEATS — 비트 배열. 세 문체의 대응 문단 묶음.
+
+     BEATS는 손으로 쓰지 말고 `비트뽑기.py`로 3스타일 HTML에서 생성한다.
+
+     ※ 반드시 브라우저에서 열 것. 미리보기 패널은 JS를 차단한다.
+     ============================================================ -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>N화 편집기</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="작업시 필독/도구/편집기/editor.css">
+
+<div class="wrap">
+
+  <h1>N화 — 제목</h1>
+  <p class="sub">문단을 클릭해 다른 문체로 교체하거나, 직접 고치거나, 지웁니다.</p>
+
+  <!-- 상단 툴바: 함수는 editor.js에 있다 -->
+  <div class="bar">
+    <span class="barlabel">전체 문체</span>
+    <button onclick="setAll('web')">웹소설</button>
+    <button onclick="setAll('lano')">라노베</button>
+    <button onclick="setAll('hard')">하드보일드</button>
+    <span style="width:.6rem"></span>
+    <button onclick="resetAll()">되돌리기</button>
+    <button class="solid" onclick="exportMd()">md 내보내기</button>
+    <span class="stat" id="stat"></span>   <!-- 글자 수·문체 구성 -->
+  </div>
+
+  <!-- 비트들이 여기 그려진다 -->
+  <div id="doc"></div>
+
+  <!-- 내보내기 대화상자 -->
+  <dialog id="dlg">
+    <p class="hint" style="margin:0 0 .6rem">아래 전체를 복사해서 대화에 붙여넣으면 확정본으로 저장합니다.</p>
+    <textarea id="out" spellcheck="false"></textarea>
+    <div class="dlgbar">
+      <button class="solid" onclick="copyOut()">복사</button>
+      <button onclick="document.getElementById('dlg').close()">닫기</button>
+      <span class="hint" id="copied"></span>
+    </div>
+  </dialog>
+</div>
+
+<script>
+/* ▼▼▼ 여기 두 개만 채운다 ▼▼▼ */
+
+window.EP = { num: 0, title: "제목", key: "epN" };
+
+window.BEATS = [
+  /* 예시 한 개 — 실제로는 비트뽑기.py가 생성한 배열을 붙여넣는다.
+     id    : 비트 식별자 (b01, b02 …). 저장 키로 쓰이니 중간에 바꾸지 말 것.
+     title : 비트 이름. 화면 우측 이름표에 뜬다.
+     v     : 문체별 문단 배열. 장면 구분선은 문단 하나로 "***".
+             세 문체의 문단 수가 달라도 된다 — 통째로 교체되므로. */
+  {
+    "id": "b01",
+    "title": "도입",
+    "v": {
+      "web":  ["첫 문장.", "둘째 문장."],
+      "lano": ["첫 문장의 라노베판.", "딴죽 한 줄.", "덤."],
+      "hard": ["첫 문장의 건조판."]
+    }
+  }
+];
+
+/* ▲▲▲ 여기까지 ▲▲▲ */
+</script>
+<script src="작업시 필독/도구/편집기/editor.js"></script>

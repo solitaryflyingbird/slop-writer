@@ -1,0 +1,98 @@
+<title>%TITLE%</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700&family=Noto+Sans+KR:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --paper:#e8eae6; --card:#f2f3f0; --ink:#15181a; --dim:#666d6a; --faint:#8d938f;
+  --rule:#c8ccc7; --hair:#d9ddd8; --accent:#2e5b5e; --accent-soft:#2e5b5e14;
+  --old:#8a5a2b; --old-soft:#8a5a2b14;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#131618; --card:#1b1f21; --ink:#dfe3e0; --dim:#8f9793; --faint:#6d7570;
+  --rule:#2c3234; --hair:#242a2c; --accent:#6fa8a4; --accent-soft:#6fa8a41c;
+  --old:#c49a63; --old-soft:#c49a631c;
+}}
+:root[data-theme="dark"]{
+  --paper:#131618; --card:#1b1f21; --ink:#dfe3e0; --dim:#8f9793; --faint:#6d7570;
+  --rule:#2c3234; --hair:#242a2c; --accent:#6fa8a4; --accent-soft:#6fa8a41c;
+  --old:#c49a63; --old-soft:#c49a631c;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font-family:"Noto Sans KR",system-ui,sans-serif;line-height:1.92;-webkit-font-smoothing:antialiased}
+.bar{position:sticky;top:0;z-index:10;background:var(--paper);border-bottom:1px solid var(--rule);
+  display:flex;align-items:baseline;gap:.9rem;flex-wrap:wrap;
+  padding:.8rem max(1.25rem,calc(50% - 25rem))}
+.bar h1{font-family:"Noto Serif KR",serif;font-size:1.02rem;font-weight:700;margin:0;letter-spacing:-.01em}
+.bar .sub{font-family:"IBM Plex Mono",monospace;font-size:.68rem;letter-spacing:.16em;color:var(--faint);text-transform:uppercase}
+.sp{flex:1 1 auto;min-width:.5rem}
+button{font:inherit;font-size:.78rem;cursor:pointer;border-radius:.2rem;border:1px solid var(--rule);
+  background:var(--card);color:var(--ink);padding:.3rem .75rem;transition:border-color .12s,color .12s}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.wrap{max-width:50rem;margin:0 auto;padding:1.6rem 1.25rem 6rem}
+.lede{color:var(--dim);font-size:.85rem;max-width:34rem;margin:0 0 2.2rem;
+  padding-left:.9rem;border-left:2px solid var(--rule)}
+.lede b{color:var(--ink);font-weight:500}
+p{margin:0 0 1.1rem;font-size:1.01rem;word-break:keep-all}
+p.br{text-align:center;letter-spacing:.6em;color:var(--faint);margin:2.4rem 0;user-select:none}
+p.empty{color:var(--faint);font-style:italic}
+
+.edit{position:relative;cursor:pointer;border-radius:.3rem;
+  background:var(--accent-soft);border:1px solid var(--rule);border-left:3px solid var(--accent);
+  padding:.9rem 1rem .5rem;margin:0 0 1.1rem -.6rem;
+  transition:background .14s,border-color .14s}
+.edit:hover{border-color:var(--accent)}
+.edit:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.edit .chip{display:inline-block;font-family:"IBM Plex Mono",monospace;font-size:.6rem;
+  letter-spacing:.14em;color:var(--accent);border:1px solid var(--accent);border-radius:.15rem;
+  padding:.02rem .36rem;margin:0 0 .55rem}
+.edit.was{background:var(--old-soft);border-left-color:var(--old)}
+.edit.was .chip{color:var(--old);border-color:var(--old)}
+.edit .slot p:last-child{margin-bottom:.6rem}
+.end{margin-top:3.5rem;padding-top:1.4rem;border-top:1px solid var(--rule);
+  color:var(--dim);font-size:.78rem;text-align:center;letter-spacing:.1em}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="bar">
+  <h1>%TITLE%</h1>
+  <span class="sub">%SUB%</span>
+  <span class="sp"></span>
+  <button id="all">전부 %LAB_A%(으)로</button>
+</div>
+
+<div class="wrap">
+  <p class="lede">%LEDE%</p>
+  <div id="doc">%DOC%</div>
+  <div class="end">%END%</div>
+</div>
+
+<script>
+const LAB_A = "%LAB_A%", LAB_B = "%LAB_B%";
+const boxes = [...document.querySelectorAll(".edit")];
+boxes.forEach(b => {
+  b.tabIndex = 0;
+  b.setAttribute("role", "button");
+  b.setAttribute("aria-pressed", "false");
+  const chip = b.querySelector(".chip");
+  const label = chip.textContent;
+  const flip = () => {
+    const was = b.classList.toggle("was");
+    b.querySelector(".slot").innerHTML = b.dataset[was ? "old" : "new"];
+    chip.textContent = was ? label.replace(LAB_B, LAB_A) : label;
+    b.setAttribute("aria-pressed", was);
+  };
+  b.addEventListener("click", flip);
+  b.addEventListener("keydown", e => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); }
+  });
+});
+const btn = document.getElementById("all");
+btn.addEventListener("click", () => {
+  const toOld = btn.textContent === "전부 " + LAB_A + "(으)로";
+  boxes.forEach(b => { if (b.classList.contains("was") !== toOld) b.click(); });
+  btn.textContent = "전부 " + (toOld ? LAB_B : LAB_A) + "(으)로";
+});
+</script>
