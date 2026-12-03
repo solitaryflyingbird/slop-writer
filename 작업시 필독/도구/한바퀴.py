@@ -97,6 +97,11 @@ def main():
         gen += ["--notes", x.notes]
     step("교정지 생성", gen, root)
 
+    # 5. 발행본 — 발행한 적이 있으면 같은 범위로 다시 만들어 본다. 발행된 화를 꺼내 고쳐
+    #    확정했으면 발행본도 갈아야 한다(2026-12-03 사용자). 바뀐 화가 없으면 아무것도 안 쓴다.
+    if os.path.exists(os.path.join(root, "발행본", "기록.json")):
+        step("발행본 갱신", [t("발행본생성.py"), "--refresh"], root)
+
     print("\n" + "=" * 52)
     print("한 바퀴 끝. 로컬이 전부 같은 판본이다.")
     print("  원고 md · 본문/*.txt · 전체보기.html · %s" % x.out)

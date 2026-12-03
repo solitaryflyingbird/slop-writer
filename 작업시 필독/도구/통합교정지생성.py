@@ -169,6 +169,17 @@ def parse_hide(spec):
     return out
 
 
+def hidden_eps(files, hidden):
+    """교정지에서 숨긴 본편 — 발행 창의 「숨긴 화」 목록 · 「몇 화까지」 에 쓴다 (2026-12-03).
+    갈래 · 다음편 · 별첨은 넣지 않는다(발행본에 안 실린다)."""
+    out = {}
+    for f in files:
+        n, l, t, ps = read_ep(f)
+        if n in hidden and not l and n not in out and not re.search(r"다음편|다음화|별첨\s*·", t):
+            out[n] = re.sub(r"^\s*\d+화\s*(?:[—–-]\s*)?", "", t).strip()
+    return [{"num": n, "title": out[n]} for n in sorted(out)]
+
+
 def guard(tpl):
     """자리표시자가 틀에 **몇 번** 있는지 센다.
 
@@ -176,7 +187,7 @@ def guard(tpl):
     그대로 적은 것이고, 그 자리에 원고가 통째로 박힌다(429KB → 1.19MB 로 부푼 일).
     제목류는 여러 번 나와도 된다 — <title> 과 <h1> 에 같이 쓴다.
     """
-    for name, want in (("%EPS%", 1), ("%STYLE%", 1), ("%IMGS%", 1),
+    for name, want in (("%EPS%", 1), ("%STYLE%", 1), ("%IMGS%", 1), ("%HIDDEN%", 1),
                        ("__STATE__", 1), ('"__TPL__"', 1)):
         n = tpl.count(name)
         if n != want:
@@ -234,13 +245,14 @@ def set_types(tpl, types):
     return LV_RE.sub(lambda m: "const LV = [null,\n" + body + "];\n", tpl, count=1)
 
 
-def fill(tpl, title, sub, code, eps, style):
+def fill(tpl, title, sub, code, eps, style, hid=()):
     return (tpl.replace("%TITLE%", title)
                .replace("%SUB%", sub)
                .replace("%STAMP%", code)
                .replace("%EPS%", json.dumps(eps, ensure_ascii=False))
                .replace("%STYLE%", json.dumps(read_style(style), ensure_ascii=False))
-               .replace("%IMGS%", json.dumps(collect_imgs(eps), ensure_ascii=False)))
+               .replace("%IMGS%", json.dumps(collect_imgs(eps), ensure_ascii=False))
+               .replace("%HIDDEN%", json.dumps(list(hid), ensure_ascii=False)))
 
 
 def seed_state(path, eps):
@@ -342,7 +354,7 @@ def main():
 
     tpl = read(TPL_PATH)
     guard(tpl)
-    tpl = set_types(fill(tpl, x.title, sub, code, eps, x.style), read_types(x.types))
+    tpl = set_types(fill(tpl, x.title, sub, code, eps, x.style, hidden_eps(x.files, hidden)), read_types(x.types))
     doc = self_embed(tpl, seed_state(x.state, eps) if x.state else "{}")
     open(x.out, "w", encoding="utf-8").write(doc)
 

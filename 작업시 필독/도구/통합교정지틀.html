@@ -13,7 +13,7 @@
   주석 자리에 통째로 박혀 파일이 429KB 에서 1.19MB 로 부풀었다.
   그래서 아래는 전부 **이름을 풀어서** 적는다.
 
-  퍼센트로 감싼 여섯 — TITLE · SUB · STAMP · EPS · STYLE · IMGS(삽화)
+  퍼센트로 감싼 일곱 — TITLE · SUB · STAMP · EPS · STYLE · IMGS(삽화) · HIDDEN(숨긴 화)
       생성기가 **틀을 심기 전에** 치운다. 코드 안에 통째로 써도 된다.
 
   밑줄 둘로 감싼 둘 — STATE · TPL
@@ -32,6 +32,7 @@
     #styl              문체 수정 (창을 연다)
     #upd               표시 지우기 — **발행하지 않는다**
     #sug               수정 제안 — 칸마다 A·B·C 세 안을 달라고 건다 (2026-10-31)
+    #pub               발행 — 몇 화까지 고르는 창(#pdlg)을 연다. 콘솔 알림만 보내고 **발행하지 않는다** (2026-12-03)
     #cmd               보낼 때 붙일 명령 (비우면 '수정', 고친 본문이 있으면 '확정'). 콘솔로 가는 짧은 알림에만 실린다
     #send              클로드에게 보내기 — **유일한 api.publish** (doSend, 화면을 떠날 때 자동으로도 부른다)
                        누를 때는 comments.sendToClaude 로 콘솔에 알림을 먼저 보내고 발행한다 (2026-10-28)
@@ -42,6 +43,7 @@
     #doc               비트가 그려지는 곳
   dialog#sdlg        문체 창 — 타입 1~6 · 지침 원문 · 지침 고치기(#gedit)
   dialog#dlg         지침 복사 창 (클립보드가 막혔을 때의 대비)
+  dialog#pdlg        발행 창 — 1화부터 몇 화까지 · 숨기기 체크 · 확정 안 된 고침 경고 · 숨긴 화 꺼내기
   div.toast
 
   --- 비트 한 칸 ------------------------------------------------------------
@@ -63,7 +65,7 @@
   5 그리기    tabs() · render() · paint()
   6 보고      report()  — 보내기와 지침 복사가 같은 글을 쓴다
   7 발행      buildDoc() · #send
-  8 기능      전문 복사 · 머리 접기 · 문체 수정 · 표시 지우기
+  8 기능      전문 복사 · 머리 접기 · 문체 수정 · 표시 지우기 · 발행 요청
 
   --- 손대기 전에 -----------------------------------------------------------
   * 살아 있는 발행 지점은 **정확히 하나**여야 한다 (#send)
@@ -256,6 +258,17 @@ dialog::backdrop{background:#0008}
 .dlg-hd{display:flex;align-items:center;gap:.7rem;padding:.8rem 1rem;border-bottom:1px solid var(--rule)}
 .dlg-hd strong{font-family:"Noto Serif KR",serif;font-size:.95rem}
 .dlg-bd{padding:1rem}
+#pdlg{max-width:30rem}
+#pdlg .note{font-size:.82rem;color:var(--dim);margin:0 0 .8rem}
+#pdlg .warn{font-size:.82rem;color:var(--ink);background:var(--mark-soft);padding:.5rem .7rem;border-radius:.3rem;margin:0 0 .8rem}
+#pdlg select{font:inherit;padding:.3rem .5rem;border:1px solid var(--rule);border-radius:.3rem;background:var(--paper);color:var(--ink)}
+#pdlg [hidden]{display:none !important}
+#pdlg .chk{display:flex;align-items:center;gap:.45rem;font-size:.85rem;margin:.8rem 0}
+#pdlg h3{font-size:.85rem;margin:1.2rem 0 .3rem;padding-top:1rem;border-top:1px solid var(--rule)}
+#pdlg ul{list-style:none;margin:0;padding:0}
+#pdlg li{display:flex;align-items:center;gap:.6rem;padding:.35rem 0;border-top:1px solid var(--hair);font-size:.85rem}
+#pdlg li span{flex:1;min-width:0;overflow-wrap:anywhere}
+#nav-hid{border-style:dashed}
 .dlg-bd textarea{min-height:20rem;font-family:"IBM Plex Mono",monospace;font-size:.77rem;line-height:1.7}
 .toast{position:fixed;left:50%;top:.6rem;transform:translateX(-50%);z-index:60;max-width:calc(100vw - 2rem);
   background:var(--card);border:1px solid var(--rule);border-left:3px solid var(--accent);
@@ -333,6 +346,7 @@ body[data-mode="read"] .bar{padding-bottom:0}
     <button id="styl">문체 수정</button>
     <button id="upd">표시 지우기</button>
     <button id="sug" hidden>수정 제안</button>
+    <button id="pub" title="확정된 원고로 읽기용 발행본을 만들어 달라고 합니다">발행</button>
     <input id="cmd" list="cmdlist" placeholder="수정" aria-label="보낼 때 붙일 명령" autocomplete="off">
     <datalist id="cmdlist"><option value="확정"><option value="수정"><option value="제안"><option value="점검"><option value="평가"></datalist>
     <button class="solid" id="send">클로드에게 보내기</button>
@@ -375,6 +389,21 @@ body[data-mode="read"] .bar{padding-bottom:0}
     <button id="dcopy">복사</button><button id="dclose">닫기</button></div>
   <div class="dlg-bd"><textarea id="out" readonly></textarea></div>
 </dialog>
+<dialog id="pdlg">
+  <div class="dlg-hd"><strong>발행</strong><span class="sp"></span><button id="pclose">닫기</button></div>
+  <div class="dlg-bd">
+    <p class="note">확정된 원고로 <b>읽기 전용 발행본</b>을 만들어 달라고 클로드에게 보냅니다. 발행본은 이 교정지와 따로 된 링크이고, 다시 발행해도 링크는 그대로입니다.<br>갈래 · 다음편 · 별첨은 들어가지 않습니다.</p>
+    <p class="warn" id="pwarn" hidden>아직 확정하지 않은 고침이 있습니다. 발행본에는 <b>확정된 원고만</b> 들어갑니다.</p>
+    <div class="row"><span>1화부터</span><select id="pupto" aria-label="몇 화까지"></select><span>까지</span></div>
+    <label class="chk"><input type="checkbox" id="phide" checked> 발행한 화는 교정지에서 숨기기</label>
+    <div class="row"><span class="sp"></span><button class="solid" id="pgo">발행 요청</button></div>
+    <div id="phid" hidden>
+      <h3>숨긴 화</h3>
+      <p class="note">꺼내면 교정지에 다시 나옵니다. 고쳐서 확정하면 발행본도 같은 링크로 같이 바뀝니다.</p>
+      <ul id="phlist"></ul>
+    </div>
+  </div>
+</dialog>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -382,6 +411,8 @@ body[data-mode="read"] .bar{padding-bottom:0}
 if (typeof window.addEventListener === "function") window.addEventListener("error", ev => { try { let d = document.getElementById("jserr"); if (!d) { d = document.createElement("div"); d.id = "jserr"; d.setAttribute("role", "alert"); d.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#7a1f1f;color:#fff;padding:10px 12px;border-radius:8px;font:14px/1.5 system-ui,sans-serif;white-space:pre-wrap"; document.body.appendChild(d); } d.textContent = "교정지 스크립트 오류 — 화면이 덜 그려졌을 수 있어요. 이 글을 클로드에게 알려 주세요.\n" + (ev.message || "") + (ev.lineno ? " (" + ev.lineno + "줄)" : ""); } catch (e) {} });
 const TEMPLATE = "__TPL__";
 const EPS = %EPS%;
+// 교정지에서 숨긴 본편 [{num, title}] — 발행 창의 「숨긴 화」 · 「몇 화까지」 (2026-12-03)
+const HIDDEN = %HIDDEN%;
 // 삽화 그림들. 경로 → data URI. 삽화가 없는 원고는 빈 객체다.
 const IMGS = %IMGS%;
 const STYLE = %STYLE%;
@@ -780,6 +811,15 @@ function tabs(){
     b.addEventListener("click", () => { cur = e.key; render(); window.scrollTo(0,0); });
     n.appendChild(b);
   });
+  // 숨긴 화가 있으면 탭 끝에 「숨김 n」 — 누르면 발행 창(숨긴 화 꺼내기)이 열린다
+  if (HIDDEN.length) {
+    const h = document.createElement("button");
+    h.id = "nav-hid";
+    h.textContent = "숨김 " + HIDDEN.length;
+    h.title = "숨긴 화 — 눌러서 꺼내기";
+    h.addEventListener("click", () => openPub());
+    n.appendChild(h);
+  }
 }
 
 // 요약의 표시 열쇠. 비트가 e5-b01 이면 요약은 e5-sum 이다.
@@ -1372,6 +1412,65 @@ claude.use("artifact").then(api => {
   }, 400));
   document.addEventListener("visibilitychange", () => { if (document.hidden) doSend(api, true); });
   window.addEventListener("pagehide", () => doSend(api, true));
+});
+
+// ── 발행 요청 · 숨긴 화 꺼내기 ─────────────────────────
+// 확정된 원고로 읽기용 발행본을 만들어 달라고(또는 숨긴 화를 꺼내 달라고) 콘솔에 알리기만 한다 (2026-12-03).
+// **여기서 이 페이지를 발행하지 않는다** — 살아 있는 발행 지점은 #send 하나다.
+// 발행본은 클로드가 루트의 원고 md(= 확정본)로 따로 만들어(발행본생성.py) 따로 된 주소에 올린다.
+// 발행한 화는 기본으로 교정지에서 숨긴다(창의 체크). 숨긴 화는 이 창에서 꺼낸다 — 꺼내 고쳐 확정하면 발행본도 같이 간다.
+const pubBtn = document.getElementById("pub");
+const pdlg = document.getElementById("pdlg");
+const pupto = document.getElementById("pupto");
+// 판본 범위와 같은 규칙 — 갈래 · 다음편 · 별첨 · 설정집 · 본문 없는 화는 고를 수 없다. 숨긴 화는 고를 수 있다.
+const PUB_NUMS = [...new Set(EPS.filter(e => !e.extra && !e.notes && e.beats.length
+  && e.key === String(e.num) && !/^\(다음(편|화)/.test(e.tab)).map(e => e.num).concat(HIDDEN.map(h => h.num)))].sort((a, b) => a - b);
+PUB_NUMS.forEach(n => { const o = document.createElement("option"); o.value = String(n); o.textContent = n + "화"; pupto.appendChild(o); });
+if (PUB_NUMS.length) pupto.value = String(PUB_NUMS[PUB_NUMS.length - 1]); else pubBtn.hidden = true;
+{
+  const list = document.getElementById("phlist");
+  document.getElementById("phid").hidden = !HIDDEN.length;
+  HIDDEN.forEach(h => {
+    const li = document.createElement("li");
+    const t = document.createElement("span");
+    t.textContent = h.num + "화" + (h.title ? " \u00b7 " + h.title : "");
+    const b = document.createElement("button");
+    b.textContent = "꺼내기";
+    b.addEventListener("click", () => {
+      pdlg.close();
+      pingClaude("[꺼내기] " + h.num + "화\n" + document.title + " \u00b7 판본 " + STAMP + "\n"
+        + "\u203b 숨김.py 빼기 " + h.num + " 후 교정지를 다시 만들어 교정지 주소에 올려 주세요", h.num + "화 꺼내기");
+    });
+    li.append(t, b);
+    list.appendChild(li);
+  });
+}
+function openPub(){
+  document.getElementById("pwarn").hidden = !Object.keys(STATE).some(k => marked(k) && (STATE[k].fix || "").trim());
+  pdlg.showModal();
+}
+pubBtn.addEventListener("click", openPub);
+document.getElementById("pclose").addEventListener("click", () => pdlg.close());
+async function pingClaude(text, typed){
+  if (cm && cmState === "available") {
+    try {
+      await cm.sendToClaude({ anchor: await cm.anchorFor(pubBtn), text: text });
+      toast("보냈습니다. 콘솔로 알림이 갔습니다.");
+      return;
+    } catch (e) {
+      if (e && e.code === "consent_required") { toast("댓글 허락을 하신 뒤 다시 누르면 콘솔로 갑니다.", true); return; }
+    }
+  }
+  toast("콘솔에 「" + typed + "」 이라고 쳐 주세요.");
+}
+document.getElementById("pgo").addEventListener("click", () => {
+  const n = pupto.value;
+  if (!n) return;
+  const hide = document.getElementById("phide").checked;
+  pdlg.close();
+  pingClaude("[발행] " + n + "화까지 \u00b7 교정지에서 숨김 " + (hide ? "예" : "아니오") + "\n" + document.title + " \u00b7 판본 " + STAMP + "\n"
+    + "\u203b 루트의 확정 원고로 발행본을 만들어(발행본생성.py --upto " + n + (hide ? " --hide" : "") + ") 발행본 주소에 올려 주세요"
+    + (hide ? ". 숨긴 뒤 교정지도 다시 만들어 교정지 주소에 올려 주세요" : ""), n + "화까지 발행" + (hide ? "" : " (숨기지 말고)"));
 });
 
 // ── 머리 접기 ───────────────────────────────────────────

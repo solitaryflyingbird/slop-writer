@@ -237,6 +237,13 @@ DECISIONS = [
     ("원고.py", None, None),
     ("맞춤법.py", None, None),
     ("뷰어생성.py", None, None),
+    # 2026-12-03 발행 · 숨김: 교정지에 숨긴 본편 목록을 싣는다(발행 창의 「숨긴 화」 꺼내기 · 「몇 화까지」).
+    ("통합교정지생성.py",
+     'def guard(tpl):\n',
+     'def hidden_eps(files, hidden):\n    """교정지에서 숨긴 본편 — 발행 창의 「숨긴 화」 목록 · 「몇 화까지」 에 쓴다 (2026-12-03).\n    갈래 · 다음편 · 별첨은 넣지 않는다(발행본에 안 실린다)."""\n    out = {}\n    for f in files:\n        n, l, t, ps = read_ep(f)\n        if n in hidden and not l and n not in out and not re.search(r"다음편|다음화|별첨\\s*·", t):\n            out[n] = re.sub(r"^\\s*\\d+화\\s*(?:[—–-]\\s*)?", "", t).strip()\n    return [{"num": n, "title": out[n]} for n in sorted(out)]\n\n\ndef guard(tpl):\n'),
+    ("통합교정지생성.py",
+     '              .replace("%IMGS%", json.dumps(collect_imgs(eps), ensure_ascii=False)))\n    # 순서가',
+     '              .replace("%IMGS%", json.dumps(collect_imgs(eps), ensure_ascii=False))\n              .replace("%HIDDEN%", json.dumps(hidden_eps(x.files, hidden), ensure_ascii=False)))\n    # 순서가'),
 ]
 
 
