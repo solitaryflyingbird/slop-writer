@@ -11,6 +11,16 @@
 
     {"e4-b01": ["첫 문단.", "둘째 문단."], "e4-b03": [...]}
 
+긴 글(본문화 · 새로 쓰기)은 **글 파일**로 넘겨도 된다(2026-12-04). 따옴표 · 줄바꿈을
+json 으로 감싸다 깨지는 일이 없다. `@@비트id` 한 줄로 비트를 열고, 문단은 빈 줄로 가른다.
+
+    @@e4-b01
+    첫 문단.
+
+    둘째 문단.
+    @@e4-b03
+    ...
+
 **고치지 않은 비트는 심지 않는다.** 이게 이 도구가 있는 이유다.
 
 문체 일괄 수정은 화 전체에 강도가 걸려 온다. 강도를 0 으로 내리려면 비트마다
@@ -25,7 +35,7 @@
 문단은 앞뒤 공백을 떼고 빈 것을 버린다. 다만 `**` 는 남긴다 — 그건 장면이
 바뀌었다는 **소설 본문의 표시**이지 비트를 끊는 자리 표시(`+***+`)가 아니다.
 """
-import argparse, io, json, os, sys
+import argparse, io, json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from 원고 import dig, nchar  # noqa: F401  dig 는 옛 판에서 이 모듈로 가져다 쓰던 이름
 
@@ -35,10 +45,26 @@ def tidy(ps):
     return [p.strip() for p in ps if p.strip()]
 
 
+def load_fixes(path):
+    """고침 전문을 읽는다 — json {비트id: [문단]} 또는 `@@비트id` 글 파일."""
+    t = io.open(path, encoding="utf-8").read()
+    if not t.lstrip().startswith("@@"):
+        return json.loads(t)
+    parts = re.split(r"^@@[ \t]*(\S+)[ \t]*\n", t.lstrip(), flags=re.M)
+    if parts[0].strip():
+        sys.exit("글 파일 맨 앞이 「@@비트id」 줄이 아니다.")
+    raw = {}
+    for k, body in zip(parts[1::2], parts[2::2]):
+        if k in raw:
+            sys.exit("같은 비트가 두 번 나온다: %s" % k)
+        raw[k] = re.split(r"\n[ \t]*\n", body)
+    return raw
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("html", help="심을 교정지 html — 제자리에서 고쳐 쓴다")
-    ap.add_argument("json", help="고침 전문 {비트id: [문단, ...]}")
+    ap.add_argument("json", help="고침 전문 — json {비트id: [문단, ...]} 또는 `@@비트id` 글 파일")
     ap.add_argument("--keep", action="store_true",
                     help="이미 있는 표시를 지우지 않고 얹는다")
     x = ap.parse_args()
@@ -47,7 +73,7 @@ def main():
     eps = dig(s, 'const EPS = [{"', "[")
     orig = {b["id"]: b["ps"] for e in eps for b in e["beats"]}
 
-    raw = json.load(io.open(x.json, encoding="utf-8"))
+    raw = load_fixes(x.json)
     bad = [k for k in raw if k not in orig]
     if bad:
         sys.exit("없는 비트에 심으려 한다: %s" % ", ".join(sorted(bad)[:5]))

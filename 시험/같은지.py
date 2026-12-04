@@ -244,6 +244,13 @@ DECISIONS = [
     ("통합교정지생성.py",
      '              .replace("%IMGS%", json.dumps(collect_imgs(eps), ensure_ascii=False)))\n    # 순서가',
      '              .replace("%IMGS%", json.dumps(collect_imgs(eps), ensure_ascii=False))\n              .replace("%HIDDEN%", json.dumps(hidden_eps(x.files, hidden), ensure_ascii=False)))\n    # 순서가'),
+    # 2026-12-04 본문화: 비트 표시 bon 을 살려 심고(생성기), bon 이 남으면 확정을 막고(고침확정),
+    # 고침심기는 `@@비트id` 글 파일도 받는다(도움말 문구가 바뀐다). 두 도구는 통째로 새 판 것을 쓴다.
+    ("통합교정지생성.py",
+     '            if v.get("cut") or v.get("styl") or v.get("memo") or v.get("sug") or v.get("kind")',
+     '            if v.get("cut") or v.get("styl") or v.get("bon") or v.get("memo") or v.get("sug") or v.get("kind")'),
+    ("고침심기.py", None, None),
+    ("고침확정.py", None, None),
 ]
 
 
