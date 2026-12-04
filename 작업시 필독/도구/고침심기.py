@@ -79,6 +79,12 @@ def main():
         sys.exit("없는 비트에 심으려 한다: %s" % ", ".join(sorted(bad)[:5]))
 
     st = dig(s, 'let STATE = {', "{")
+    # 갈아 끼우면 이번에 심지 않은 비트의 본문화 요청도 지워진다 — 그러면 확정이 막히지 않고
+    # 초고가 그대로 원고에 남는다. 화를 나눠 쓰다 일어나기 쉬워서 막는다 (2026-12-05).
+    lost = sorted(k for k, v in st.items() if not k.startswith("_") and isinstance(v, dict) and v.get("bon") and k not in raw)
+    if lost and not x.keep:
+        sys.exit("본문화 요청이 걸린 비트를 심지 않고 지우려 한다: %s\n"
+                 "같은 글 파일에 같이 쓰거나, 화를 나눠 심으려면 --keep 을 붙인다." % ", ".join(lost[:8]) + (" 외 %d" % (len(lost) - 8) if len(lost) > 8 else ""))
     if not x.keep:   # 갈아 끼우기 — 비트 표시는 다 지우되 「_지침」(교정지에서 고친 문체 지침)처럼 비트가 아닌 칸은 남긴다
         st = {k: v for k, v in st.items() if k.startswith("_")}
     put, skip = [], []

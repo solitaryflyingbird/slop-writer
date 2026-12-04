@@ -1,6 +1,7 @@
 // 본문화.test.js — 교정지 「본문화」 한 바퀴를 진짜 크롬에서 돌린다(관리자용).
 //   교정지 만들기 → 비트 하나 고르기 → 본문화 창(선택한 비트만 · 이 화 전체, 지침 · 목표 글자수)
-//   → 딱지 · 보고서 · 알림 · 해제 → 보내기(발행 흉내) → 확정은 막힘 → 고침심기가 bon 을 지움 → 확정 통과.
+//   → 딱지 · 보고서 · 알림 · 해제 · 문체와 안 겹침 → 보내기(발행 흉내) → 확정은 막힘
+//   → 본문화를 빼먹은 심기는 막힘 → 고침심기가 bon 을 지움 → 확정 통과.
 // 필요한 것: puppeteer-core 와 크롬. 없으면 건너뛴다.
 const path = require("path"), fs = require("fs"), os = require("os"), { execFileSync } = require("child_process");
 let puppeteer;
@@ -79,6 +80,20 @@ const MEMO = "1인칭으로. 대사를 늘릴 것.";
   await p.evaluate(() => document.querySelector('[data-a="bonx"]').click());
   ok(!(await p.evaluate(id => STATE[id].bon, ids[0])), "본문화 해제가 안 된다");
 
+  // 문체 번호와 본문화는 한 비트에 겹치지 않는다 — 나중에 건 것이 이긴다
+  await p.evaluate(id => { S(id).pick = true; save(); render(); }, ids[1]);
+  await p.evaluate(() => { document.getElementById("styl").click(); document.getElementById("sone").click(); });
+  st = await p.evaluate(() => STATE);
+  ok(st[ids[1]].styl && !st[ids[1]].bon, "문체를 걸어도 본문화가 남았다: " + JSON.stringify(st[ids[1]]));
+  await p.evaluate(id => { S(id).pick = true; save(); render(); }, ids[1]);
+  await p.click("#bon");
+  ok((await p.$eval("#bone", e => e.textContent)).includes("1"), "문체 걸린 비트를 골랐는데 「선택한 비트만」 수가 안 맞는다");
+  await p.$eval("#bn", e => { e.value = "3000"; });
+  await p.click("#bone");
+  st = await p.evaluate(() => STATE);
+  ok(st[ids[1]].bon && !st[ids[1]].styl, "본문화를 걸어도 문체 번호가 남았다: " + JSON.stringify(st[ids[1]]));
+  ok(ids.slice(2).every(id => !(st[id] && st[id].bon)), "선택한 비트만 걸었는데 앞 묶음이 남았다");
+
   // 읽기 화면에서는 단추가 숨는다
   await p.evaluate(() => document.querySelector('#mode [data-m="read"]').click());
   ok(await p.$eval("#bon", e => getComputedStyle(e).display === "none"), "읽기 화면에 본문화 단추가 보인다");
@@ -108,6 +123,11 @@ const MEMO = "1인칭으로. 대사를 늘릴 것.";
   fs.writeFileSync(path.join(T, "겹침.txt"), "@@" + ids[1] + "\n하나\n@@" + ids[1] + "\n둘\n");
   try { py([path.join(TOOLS, "고침심기.py"), "받은.html", "겹침.txt"]); } catch (e) { dup = String(e.stderr || e.message); }
   ok(dup.includes("두 번"), "같은 비트가 두 번 나오는 글 파일을 받아들였다: " + dup);
+  // 본문화 걸린 비트를 빼고 갈아 끼우면 요청이 몰래 지워진다 — 막는다. 나눠 심을 때는 --keep
+  fs.writeFileSync(path.join(T, "빠짐.txt"), "@@" + ids[0] + "\n딴 비트만.\n");
+  let lost = "";
+  try { py([path.join(TOOLS, "고침심기.py"), "받은.html", "빠짐.txt"]); } catch (e) { lost = String(e.stderr || e.message); }
+  ok(lost.includes("--keep") && lost.includes(ids[1]), "본문화 걸린 비트를 빼고 심었는데 안 막혔다: " + lost);
   py([path.join(TOOLS, "고침심기.py"), "받은.html", "고침.txt"]);
   const after = fs.readFileSync(path.join(T, "받은.html"), "utf8");
   const st2 = JSON.parse(py(["-c", "import sys,json; sys.path.insert(0, sys.argv[2]); from 원고 import dig; print(json.dumps(dig(open(sys.argv[1], encoding='utf-8').read(), '\\nlet STATE = ', '{')))", "받은.html", TOOLS]));

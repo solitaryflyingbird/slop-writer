@@ -1626,7 +1626,7 @@ const askStyle = all => {
   const bs = ep(cur).beats.filter(b => all ? (picked(b) || !doneOf(b, STATE[b.id])) : picked(b));
   const skip = all ? ep(cur).beats.length - bs.length : 0;
   if (!bs.length) return toast(all ? "전부 완성 표시라 걸 비트가 없습니다. 고칠 비트는 패널에서 직접 고르세요." : "고른 비트가 없습니다. 비트 패널의 문체 수정 선택으로 고르세요.", true);
-  bs.forEach(b => { const s = S(b.id); s.styl = SLV; s.pick = false; s.sent = false; });
+  bs.forEach(b => { const s = S(b.id); s.styl = SLV; delete s.bon; s.pick = false; s.sent = false; });   // 본문화와 겹치지 않게 — 나중 것이 이긴다
   if (all) ep(cur).beats.forEach(b => { if (STATE[b.id]) STATE[b.id].pick = false; });
   save(); render(); sdlg.close();
   toast(bs.length + "개 비트에 문체 " + SLV + " 을 걸었습니다." + (skip ? " 완성 " + skip + "개는 뺐습니다." : "") + " 보내기를 누르세요.");
@@ -1639,7 +1639,7 @@ document.getElementById("sall").addEventListener("click", () => askStyle(true));
 // 지침과 목표 글자수를 묶음 하나로 단다. 고른 비트마다 같은 {memo, n} 을 넣는다.
 const bdlg = document.getElementById("bdlg"), bmemo = document.getElementById("bmemo"), bnIn = document.getElementById("bn");
 function paintBon(){
-  const n = pickCount(), b1 = document.getElementById("bone");
+  const n = ep(cur).beats.filter(b => STATE[b.id] && STATE[b.id].pick).length, b1 = document.getElementById("bone");   // askBon 이 거는 수 그대로
   b1.textContent = "선택한 비트만" + (n ? " · " + n : "");
   b1.disabled = !n;
   const o = (ep(cur).beats.map(b => STATE[b.id] && STATE[b.id].bon).find(Boolean)) || null;
@@ -1656,7 +1656,7 @@ const askBon = all => {
   const o = { memo: bmemo.value.trim() };
   if (n) o.n = n;
   ep(cur).beats.forEach(b => { if (STATE[b.id] && STATE[b.id].bon) delete STATE[b.id].bon; });   // 한 화에 묶음 하나
-  bs.forEach(b => { const s = S(b.id); s.bon = Object.assign({}, o); s.pick = false; s.sent = false; });
+  bs.forEach(b => { const s = S(b.id); s.bon = Object.assign({}, o); s.styl = 0; s.pick = false; s.sent = false; });   // 문체 번호와 겹치지 않게
   if (all) ep(cur).beats.forEach(b => { if (STATE[b.id]) STATE[b.id].pick = false; });
   save(); render(); bdlg.close();
   toast(bs.length + "개 비트에 본문화를 걸었습니다" + (n ? " (목표 약 " + n.toLocaleString() + "자)" : "") + "." + (skip ? " 완성 " + skip + "개는 뺐습니다." : "") + " 보내기를 누르세요.");
