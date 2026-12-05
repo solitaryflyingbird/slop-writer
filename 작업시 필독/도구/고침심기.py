@@ -47,17 +47,26 @@ def tidy(ps):
 
 def load_fixes(path):
     """고침 전문을 읽는다 — json {비트id: [문단]} 또는 `@@비트id` 글 파일."""
-    t = io.open(path, encoding="utf-8").read()
+    t = io.open(path, encoding="utf-8-sig").read()          # 메모장 BOM 도 받는다
     if not t.lstrip().startswith("@@"):
         return json.loads(t)
-    parts = re.split(r"^@@[ \t]*(\S+)[ \t]*\n", t.lstrip(), flags=re.M)
-    if parts[0].strip():
-        sys.exit("글 파일 맨 앞이 「@@비트id」 줄이 아니다.")
-    raw = {}
-    for k, body in zip(parts[1::2], parts[2::2]):
-        if k in raw:
-            sys.exit("같은 비트가 두 번 나온다: %s" % k)
-        raw[k] = re.split(r"\n[ \t]*\n", body)
+    # 머리 줄은 「@@」 로 시작하는 줄 전부다. id 뒤에 딴 말이 붙으면 앞 비트 글로 섞이지 않게 멈춘다.
+    raw, k, buf = {}, None, []
+    for ln in t.split("\n") + ["@@\0"]:
+        if not ln.lstrip().startswith("@@"):
+            buf.append(ln); continue
+        if k is not None:
+            raw[k] = re.split(r"\n[ \t]*\n", "\n".join(buf))
+        elif "".join(buf).strip():
+            sys.exit("글 파일 맨 앞이 「@@비트id」 줄이 아니다.")
+        if ln == "@@\0":
+            break
+        head = ln.strip()[2:].strip()
+        if not head or len(head.split()) != 1:
+            sys.exit("머리 줄은 「@@비트id」 하나만: %r" % ln.strip())
+        if head in raw:
+            sys.exit("같은 비트가 두 번 나온다: %s" % head)
+        k, buf = head, []
     return raw
 
 
@@ -81,10 +90,17 @@ def main():
     st = dig(s, 'let STATE = {', "{")
     # 갈아 끼우면 이번에 심지 않은 비트의 본문화 요청도 지워진다 — 그러면 확정이 막히지 않고
     # 초고가 그대로 원고에 남는다. 화를 나눠 쓰다 일어나기 쉬워서 막는다 (2026-12-05).
-    lost = sorted(k for k, v in st.items() if not k.startswith("_") and isinstance(v, dict) and v.get("bon") and k not in raw)
+    # 앞서 심고 아직 사람이 안 본 고침(「sent」 칸이 없다 — 페이지가 보낸 표시엔 늘 있다)도 같다.
+    def names(ks): return ", ".join(ks[:8]) + (" 외 %d" % (len(ks) - 8) if len(ks) > 8 else "")
+    beats = {k: v for k, v in st.items() if not k.startswith("_") and isinstance(v, dict) and k not in raw}
+    lost = sorted(k for k, v in beats.items() if isinstance(v.get("bon"), dict) and not v.get("cut"))
+    prev = sorted(k for k, v in beats.items() if (v.get("fix") or "").strip() and "sent" not in v)
     if lost and not x.keep:
         sys.exit("본문화 요청이 걸린 비트를 심지 않고 지우려 한다: %s\n"
-                 "같은 글 파일에 같이 쓰거나, 화를 나눠 심으려면 --keep 을 붙인다." % ", ".join(lost[:8]) + (" 외 %d" % (len(lost) - 8) if len(lost) > 8 else ""))
+                 "같은 글 파일에 같이 쓰거나, 화를 나눠 심으려면 --keep 을 붙인다." % names(lost))
+    if prev and not x.keep:
+        sys.exit("앞서 심은 고침(사람이 아직 안 봄)을 지우려 한다: %s\n"
+                 "나눠 심는 중이면 --keep 을 붙인다." % names(prev))
     if not x.keep:   # 갈아 끼우기 — 비트 표시는 다 지우되 「_지침」(교정지에서 고친 문체 지침)처럼 비트가 아닌 칸은 남긴다
         st = {k: v for k, v in st.items() if k.startswith("_")}
     put, skip = [], []
@@ -93,6 +109,8 @@ def main():
         if not ps:
             sys.exit("%s 의 고침이 비었다. 지우려면 고침이 아니라 삭제 칸이다." % k)
         if ps == tidy(orig[k]):
+            if isinstance((st.get(k) or {}).get("bon"), dict):
+                print("  주의: %s 는 본문화 걸린 비트인데 원문과 같다 — 요청을 지운다." % k)
             skip.append(k)
             st.pop(k, None)
             continue

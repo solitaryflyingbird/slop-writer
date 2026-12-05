@@ -264,7 +264,7 @@ def seed_state(path, eps):
     if bad:
         sys.exit("없는 비트에 표시를 심으려 한다: %s" % ", ".join(bad[:5]))
     keep = {k: v for k, v in raw.items()
-            if v.get("cut") or v.get("styl") or v.get("bon") or v.get("memo") or v.get("sug") or v.get("kind")
+            if v.get("cut") or v.get("styl") or isinstance(v.get("bon"), dict) or v.get("memo") or v.get("sug") or v.get("kind")
             or isinstance(v.get("done"), bool) or v.get("ttl")
             or (k.startswith("_") and (v.get("points") or v.get("types")))
             or (v.get("fix", "") and k in body and v["fix"] != body[k])}

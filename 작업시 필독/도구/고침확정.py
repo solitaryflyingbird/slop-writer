@@ -42,7 +42,7 @@ def load(html):
 def live_marks(st):
     """무엇이든 표시가 달린 비트만."""
     return {k: v for k, v in st.items()
-            if v.get("fix", "").strip() or v.get("cut") or v.get("styl") or v.get("bon") or v.get("memo", "").strip()}
+            if v.get("fix", "").strip() or v.get("cut") or v.get("styl") or isinstance(v.get("bon"), dict) or v.get("memo", "").strip()}
 
 
 def refuse_early(live):
@@ -53,7 +53,7 @@ def refuse_early(live):
                  "  %s\n"
                  "문체 지침대로 고쳐 **고침 칸에** 심어 올리는 것이 먼저다 (§8)."
                  % ", ".join("%s 문체%d" % kv for kv in sorted(styl.items())))
-    bon = sorted(k for k, v in live.items() if v.get("bon"))
+    bon = sorted(k for k, v in live.items() if isinstance(v.get("bon"), dict) and not v.get("cut"))   # 삭제 비트는 지운다 — 쓸 것이 없다
     if bon:
         sys.exit("본문화 요청이 살아 있는 비트가 있다 — 확정할 때가 아니다.\n"
                  "  %s\n"

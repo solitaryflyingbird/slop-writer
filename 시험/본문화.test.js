@@ -94,6 +94,17 @@ const MEMO = "1인칭으로. 대사를 늘릴 것.";
   ok(st[ids[1]].bon && !st[ids[1]].styl, "본문화를 걸어도 문체 번호가 남았다: " + JSON.stringify(st[ids[1]]));
   ok(ids.slice(2).every(id => !(st[id] && st[id].bon)), "선택한 비트만 걸었는데 앞 묶음이 남았다");
 
+  // 삭제 표시 비트에는 「이 화 전체」 본문화가 안 걸린다
+  await p.evaluate(id => { S(id).cut = true; save(); render(); }, ids[0]);
+  await p.click("#bon"); await p.click("#ball");
+  st = await p.evaluate(() => STATE);
+  ok(!st[ids[0]].bon && ids.slice(1).every(id => st[id].bon), "삭제 비트에 본문화가 걸렸다: " + JSON.stringify(st[ids[0]]));
+  await p.evaluate(id => { S(id).cut = false; save(); render(); }, ids[0]);
+  // 문체 · 본문화가 살아 있으면 기본 명령은 「확정」 이 아니다
+  await p.evaluate(id => { S(id).fix = "손 고침."; save(); render(); }, ids[0]);
+  ok((await p.evaluate(() => defCmd())) === "수정", "본문화가 살아 있는데 기본 명령이 확정이다");
+  await p.evaluate(id => { S(id).fix = ""; save(); render(); }, ids[0]);
+
   // 읽기 화면에서는 단추가 숨는다
   await p.evaluate(() => document.querySelector('#mode [data-m="read"]').click());
   ok(await p.$eval("#bon", e => getComputedStyle(e).display === "none"), "읽기 화면에 본문화 단추가 보인다");
@@ -128,6 +139,19 @@ const MEMO = "1인칭으로. 대사를 늘릴 것.";
   let lost = "";
   try { py([path.join(TOOLS, "고침심기.py"), "받은.html", "빠짐.txt"]); } catch (e) { lost = String(e.stderr || e.message); }
   ok(lost.includes("--keep") && lost.includes(ids[1]), "본문화 걸린 비트를 빼고 심었는데 안 막혔다: " + lost);
+  // id 뒤에 딴 말이 붙은 머리 줄은 앞 비트 글로 섞이지 않고 멈춘다
+  fs.writeFileSync(path.join(T, "머리.txt"), "@@" + ids[1] + "\nA.\n@@" + ids[2] + " (전투)\nC.\n");
+  let head = ""; try { py([path.join(TOOLS, "고침심기.py"), "받은.html", "머리.txt"]); } catch (e) { head = String(e.stderr || e.message); }
+  ok(head.includes("머리 줄"), "딴 말 붙은 머리 줄을 받아들였다: " + head);
+  // 두 번에 나눠 심을 때 --keep 을 빼먹으면 앞서 심은 고침을 지우지 않고 멈춘다
+  const sp = path.join(T, "나눔.html"); fs.copyFileSync(path.join(T, "받은.html"), sp);
+  fs.writeFileSync(path.join(T, "나눔1.txt"), ids.slice(1).map(id => "@@" + id + "\n앞 판.\n").join(""));
+  py([path.join(TOOLS, "고침심기.py"), sp, "나눔1.txt"]);
+  fs.writeFileSync(path.join(T, "나눔2.txt"), "@@" + ids[0] + "\n뒤 판.\n");
+  let two = ""; try { py([path.join(TOOLS, "고침심기.py"), sp, "나눔2.txt"]); } catch (e) { two = String(e.stderr || e.message); }
+  ok(two.includes("앞서 심은") && two.includes("--keep"), "둘째 심기가 앞 고침을 몰래 지웠다: " + two);
+  // 메모장이 붙이는 BOM 도 받는다
+  fs.writeFileSync(path.join(T, "고침.txt"), "\ufeff" + txt);
   py([path.join(TOOLS, "고침심기.py"), "받은.html", "고침.txt"]);
   const after = fs.readFileSync(path.join(T, "받은.html"), "utf8");
   const st2 = JSON.parse(py(["-c", "import sys,json; sys.path.insert(0, sys.argv[2]); from 원고 import dig; print(json.dumps(dig(open(sys.argv[1], encoding='utf-8').read(), '\\nlet STATE = ', '{')))", "받은.html", TOOLS]));
