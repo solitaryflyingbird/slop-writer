@@ -1,4 +1,4 @@
-// 누르기.test.js — 예시 원고로 교정지를 만들어 진짜 크롬에서 연 뒤, 단추 · 번호 · 칸을 전부 눌러 본다(관리자용).
+// 누르기.test.js — 시험 원고로 교정지를 만들어 진짜 크롬에서 연 뒤, 단추 · 번호 · 칸을 전부 눌러 본다(관리자용).
 // 누른 뒤 새로 생긴 것도 한 번씩 더 누른다. 페이지 스크립트 오류가 하나라도 나면 실패.
 // 생성기의 「누르기」 점검(페이지점검.js, 가짜 DOM)보다 무겁지만 진짜 브라우저라 더 정확하다.
 // 필요한 것: puppeteer-core 와 크롬. 없으면 건너뛴다.
@@ -11,7 +11,7 @@ if (!CHROME) { console.log("건너뜀: 크롬이 없어요."); process.exit(0); 
 
 const ROOT = path.resolve(__dirname, "..");
 const T = fs.mkdtempSync(path.join(os.tmpdir(), "누르기-"));
-fs.copyFileSync(path.join(ROOT, "예시/1화 예시.md"), path.join(T, "1화 예시.md"));
+fs.copyFileSync(path.join(ROOT, "시험/재료/시험 원고.md"), path.join(T, "1화 예시.md"));
 fs.writeFileSync(path.join(T, "표시.json"), JSON.stringify({ "e1-b02": { memo: "한 줄 더", fix: "배는 지나가지 않았다.\n\n고친 문단." } }));
 const GEN = path.join(ROOT, "작업시 필독/도구/통합교정지생성.py");
 const pages = [["빈", []], ["표시", ["--state", "표시.json"]]].map(([n, extra]) => {

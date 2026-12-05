@@ -1,4 +1,4 @@
-// 발행본.test.js — 예시 원고로 발행본을 만들어 진짜 크롬에서 읽어 본다(관리자용).
+// 발행본.test.js — 시험 원고로 발행본을 만들어 진짜 크롬에서 읽어 본다(관리자용).
 // 표지 · 화 목록 · 읽기 · 이전/다음 · 이어 보기 · 꺾쇠가 마크업이 안 되는지 · 폰 폭에서 옆으로 안 밀리는지.
 // 필요한 것: puppeteer-core 와 크롬. 없으면 건너뛴다.
 const path = require("path"), fs = require("fs"), os = require("os"), { execFileSync } = require("child_process");
@@ -10,7 +10,7 @@ if (!CHROME) { console.log("건너뜀: 크롬이 없어요."); process.exit(0); 
 
 const ROOT = path.resolve(__dirname, "..");
 const T = fs.mkdtempSync(path.join(os.tmpdir(), "발행본-"));
-const ex = fs.readFileSync(path.join(ROOT, "예시/1화 예시.md"), "utf8");
+const ex = fs.readFileSync(path.join(ROOT, "시험/재료/시험 원고.md"), "utf8");
 fs.writeFileSync(path.join(T, "1화 예시.md"), ex);
 // 2화: 장면 전환 · 굵게 · 꺾쇠(마크업이 되면 안 된다) · 끝표시
 fs.writeFileSync(path.join(T, "2화 둘째 밤.md"), "# 2화 — 둘째 밤\n\n> 머리말은 안 실린다\n\n---\n\n첫 문단이다.\n\n**\n\n장면이 바뀌었다. **굵은 말**도 있다.\n\n+***+\n\n<img src=x onerror=window.__xss=1> 꺾쇠는 글이다.\n\n**2화 끝**\n");
@@ -146,7 +146,7 @@ ok(code === 1 && fs.existsSync(path.join(T2, "발행 정보.md")) && !fs.existsS
     await q.click("#nav-hid"); await new Promise(r => setTimeout(r, 200));
     const d = await q.evaluate(() => ({ open: document.getElementById("pdlg").open, opts: [...document.querySelectorAll("#pupto option")].map(o => o.textContent),
       list: [...document.querySelectorAll("#phlist li span")].map(s => s.textContent) }));
-    ok(d.open && JSON.stringify(d.opts) === '["1화","2화"]' && JSON.stringify(d.list) === '["1화 · 등대지기의 첫 손님"]', "숨김 칩 → 발행 창 · 숨긴 화 목록 " + JSON.stringify(d));
+    ok(d.open && JSON.stringify(d.opts) === '["1화","2화"]' && JSON.stringify(d.list) === '["1화 · 비 오는 날의 우체부"]', "숨김 칩 → 발행 창 · 숨긴 화 목록 " + JSON.stringify(d));
     await q.click("#phlist button"); await new Promise(r => setTimeout(r, 300));
     ok(await q.evaluate(() => /^\[꺼내기\] 1화\n/.test(window.__ping) && /숨김.py 빼기 1/.test(window.__ping)), "꺼내기 → 콘솔 알림");
     ok(!errs.length, "숨긴 화 오류 없음 " + errs.join(" / "));

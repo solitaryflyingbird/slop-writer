@@ -12,7 +12,7 @@ if (!CHROME) { console.log("건너뜀: 크롬이 없어요."); process.exit(0); 
 const ROOT = path.resolve(__dirname, "..");
 const T = fs.mkdtempSync(path.join(os.tmpdir(), "지침고치기-"));
 fs.cpSync(path.join(ROOT, "작업시 필독"), path.join(T, "작업시 필독"), { recursive: true });
-fs.copyFileSync(path.join(ROOT, "예시/1화 예시.md"), path.join(T, "1화 예시.md"));
+fs.copyFileSync(path.join(ROOT, "시험/재료/시험 원고.md"), path.join(T, "1화 예시.md"));
 const TOOLS = path.join(T, "작업시 필독/도구");
 const py = (args) => execFileSync("python3", args, { cwd: T, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 py([path.join(TOOLS, "통합교정지생성.py"), "1화 예시.md", "--title", "시험", "--out", "교정지.html"]);

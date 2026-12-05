@@ -55,9 +55,10 @@ def refuse_early(live):
                  % ", ".join("%s 문체%d" % kv for kv in sorted(styl.items())))
     bon = sorted(k for k, v in live.items() if isinstance(v.get("bon"), dict) and not v.get("cut"))   # 삭제 비트는 지운다 — 쓸 것이 없다
     if bon:
-        sys.exit("본문화 요청이 살아 있는 비트가 있다 — 확정할 때가 아니다.\n"
+        sys.exit("본문화 요청이 살아 있다 — 확정할 때가 아니다.\n"
                  "  %s\n"
-                 "초고를 본문으로 써서 **고침 칸에** 심어 올리는 것이 먼저다(고침심기가 bon 을 지운다)."
+                 "빈 화(e…-sum)면 본문화쓰기.py 로 원고에 쓰고 교정지를 다시 만들어 올리는 것이 먼저다.\n"
+                 "비트(옛 판의 비트 본문화)면 고침 칸에 심어 올린다(고침심기가 bon 을 지운다)."
                  % ", ".join(bon))
     memo = {k: v["memo"].strip() for k, v in live.items() if v.get("memo", "").strip()}
     both = sorted(k for k in memo if live[k].get("fix", "").strip())

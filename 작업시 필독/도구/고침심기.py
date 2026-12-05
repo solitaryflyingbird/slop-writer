@@ -96,7 +96,7 @@ def main():
     lost = sorted(k for k, v in beats.items() if isinstance(v.get("bon"), dict) and not v.get("cut"))
     prev = sorted(k for k, v in beats.items() if (v.get("fix") or "").strip() and "sent" not in v)
     if lost and not x.keep:
-        sys.exit("본문화 요청이 걸린 비트를 심지 않고 지우려 한다: %s\n"
+        sys.exit("본문화 요청을 처리하지 않고 지우려 한다: %s\n"
                  "같은 글 파일에 같이 쓰거나, 화를 나눠 심으려면 --keep 을 붙인다." % names(lost))
     if prev and not x.keep:
         sys.exit("앞서 심은 고침(사람이 아직 안 봄)을 지우려 한다: %s\n"
