@@ -5,7 +5,7 @@
 > **A proof sheet for writing and revising fiction with Claude Code.**
 > Instead of asking a chat to "fix that part", you split the draft into beats (scene-sized chunks), leave a note on each beat, and only what you accept goes into the draft. It is not a standalone program — it runs inside Claude Code.
 >
-> **Language note:** the proof sheet UI, the style guides and Claude's replies are currently in **Korean**. Button names are given below as English (Korean).
+> **Language note:** the proof sheet and the published edition show their buttons in your browser's language (Korean, English, Japanese or Simplified Chinese — a picker at the top switches it). The style guides, the bundled docs and what the page sends to Claude stay **Korean**; Claude answers in the language you write in. Button names are given below as English (Korean).
 
 <p align="center"><img src="안내/en/compare.png" width="820" alt="Fixing it in chat returns the whole draft rewritten; on a proof sheet you leave a note per beat, changes show in red, and only accepted edits go into the draft"></p>
 
