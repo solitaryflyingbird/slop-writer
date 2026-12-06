@@ -1,3 +1,5 @@
+**한국어** · [English](README.en.md) · [日本語](README.ja.md) · [简体中文](README.zh.md)
+
 # 슬롭라이터
 
 > **Claude Code 로 소설을 쓰고 고치는 교정지다.**
