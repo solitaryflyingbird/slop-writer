@@ -251,6 +251,10 @@ DECISIONS = [
      '            if v.get("cut") or v.get("styl") or v.get("bon") or v.get("memo") or v.get("sug") or v.get("kind")'),
     ("고침심기.py", None, None),
     ("고침확정.py", None, None),
+    # 2026-12-07 화면 말: 구판 교정지 · 대조본 틀에 언어 칸과 ko · en · ja · zh 사전을 넣었다(통합교정지틀은 위에서 이미 통째로 쓴다).
+    # 생성기는 그대로다 — 틀만 통째로 새 판 것을 쓴다. 틀 안의 동작은 시험/언어.test.js 가 본다.
+    ("교정지틀.html", None, None),
+    ("대조본틀.html", None, None),
 ]
 
 

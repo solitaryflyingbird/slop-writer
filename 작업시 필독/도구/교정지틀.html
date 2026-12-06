@@ -32,6 +32,7 @@ body{margin:0;background:var(--paper);color:var(--ink);
 .bar h1{font-family:"Noto Serif KR",serif;font-size:1.05rem;font-weight:700;margin:0;letter-spacing:-.01em}
 .bar .sub{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
 .spacer{flex:1 1 auto;min-width:1rem}
+#lang{font:inherit;font-size:.72rem;padding:.24rem .2rem;border-radius:.2rem;border:1px solid var(--rule);background:var(--card);color:var(--dim);max-width:6.2rem}
 .stat{font-size:.78rem;color:var(--dim)}
 .stat b{color:var(--accent);font-weight:500}
 button{font:inherit;font-size:.8rem;cursor:pointer;border-radius:.2rem;
@@ -98,30 +99,88 @@ dialog::backdrop{background:#0008}
 </style>
 
 <div class="bar">
-  <h1>%TITLE% 교정지</h1>
+  <h1>%TITLE% <span data-i18n="sheet">교정지</span></h1>
   <span class="sub mono">%SUB%</span>
   <span class="spacer"></span>
   <span class="stat mono" id="stat"></span>
-  <button id="reset">초기화</button>
-  <button class="solid" id="export">지침 내보내기</button>
+  <select id="lang" aria-label="언어" data-i18n-aria="lang.aria"><option value="ko">한국어</option><option value="en">English</option><option value="ja">日本語</option><option value="zh">中文</option></select>
+  <button id="reset" data-i18n="reset">초기화</button>
+  <button class="solid" id="export" data-i18n="export">지침 내보내기</button>
 </div>
 
 <div class="sheet">
-  <p class="lede">비트 제목을 누르면 그 아래로 지침 칸이 열립니다. <b>지침</b>에는 고쳐야 할 방향을 적고, 직접 고칠 때는 <b>고친 본문</b>에 씁니다. 통째로 뺄 비트는 <b>삭제</b>로 표시하세요. 다 적었으면 위의 <b>지침 내보내기</b>로 복사해서 대화에 붙여넣으면 됩니다. 적은 내용은 이 브라우저에 저장됩니다.</p>
+  <p class="lede" data-i18n-html="lede">비트 제목을 누르면 그 아래로 지침 칸이 열립니다. <b>지침</b>에는 고쳐야 할 방향을 적고, 직접 고칠 때는 <b>고친 본문</b>에 씁니다. 통째로 뺄 비트는 <b>삭제</b>로 표시하세요. 다 적었으면 위의 <b>지침 내보내기</b>로 복사해서 대화에 붙여넣으면 됩니다. 적은 내용은 이 브라우저에 저장됩니다.</p>
   <div id="doc"></div>
 </div>
 
 <dialog id="dlg">
   <div class="dlg-hd">
-    <strong>지침 내보내기</strong>
+    <strong data-i18n="export">지침 내보내기</strong>
     <span class="spacer"></span>
-    <button id="copy">복사</button>
-    <button id="close">닫기</button>
+    <button id="copy" data-i18n="copy">복사</button>
+    <button id="close" data-i18n="close">닫기</button>
   </div>
   <div class="dlg-bd"><textarea id="out" readonly></textarea></div>
 </dialog>
 
 <script>
+// 화면 말 (2026-12-07) — 단추 · 안내만 보는 사람 언어(ko · en · ja · zh)로. 「지침 내보내기」 글은 클로드에게 가므로 한국어 그대로.
+const I18N = {
+ko: { "lang.aria": "언어", "sheet": "교정지", "reset": "초기화", "export": "지침 내보내기", "lede": "비트 제목을 누르면 그 아래로 지침 칸이 열립니다. <b>지침</b>에는 고쳐야 할 방향을 적고, 직접 고칠 때는 <b>고친 본문</b>에 씁니다. 통째로 뺄 비트는 <b>삭제</b>로 표시하세요. 다 적었으면 위의 <b>지침 내보내기</b>로 복사해서 대화에 붙여넣으면 됩니다. 적은 내용은 이 브라우저에 저장됩니다.",
+  "copy": "복사", "copied": "복사됨", "close": "닫기", "chars": "{0}자", "f.note": "지침", "f.fix": "고침", "f.cut": "삭제",
+  "memo": "지침 — 어떻게 고칠지", "memo.ph": "예: 앞 세 줄이 늘어진다. 대사로 바꿀 것.", "fix": "고친 본문 — 직접 쓸 때만", "fix.ph": "비워 두면 원본 그대로 갑니다.",
+  "cut.undo": "삭제 취소", "cut.do": "이 비트 삭제", "revert": "고침 지우기", "stat": "비트 {0} · 지침 {1} · 삭제 {2} · {3}자",
+  "confirm": "적어둔 지침과 고친 본문을 전부 지웁니다. 계속할까요?" },
+en: { "lang.aria": "Language", "sheet": "proof sheet", "reset": "Reset", "export": "Export notes", "lede": "Tap a beat title to open a note box under it. Write the direction of the change in <b>Note</b>, or write it yourself in <b>Edited text</b>. Mark a beat you want dropped entirely with <b>Delete</b>. When you are done, copy everything with <b>Export notes</b> above and paste it into the chat. What you write is saved in this browser.",
+  "copy": "Copy", "copied": "Copied", "close": "Close", "chars": "{0} chars", "f.note": "Note", "f.fix": "Edited", "f.cut": "Delete",
+  "memo": "Note — how to change it", "memo.ph": "e.g. The first three lines drag. Turn them into dialogue.", "fix": "Edited text — only if you write it yourself", "fix.ph": "Leave empty to keep the original.",
+  "cut.undo": "Undo delete", "cut.do": "Delete this beat", "revert": "Clear edit", "stat": "beats {0} · notes {1} · deleted {2} · {3} chars",
+  "confirm": "This clears all notes and edited text. Continue?" },
+ja: { "lang.aria": "言語", "sheet": "校正紙", "reset": "初期化", "export": "指示を書き出す", "lede": "ビートの見出しを押すと、その下に指示欄が開きます。<b>指示</b>には直す方向を書き、自分で直すときは<b>直した本文</b>に書きます。丸ごと削るビートは<b>削除</b>で印を付けてください。書き終えたら上の<b>指示を書き出す</b>でコピーして会話に貼り付ければ完了です。書いた内容はこのブラウザに保存されます。",
+  "copy": "コピー", "copied": "コピーしました", "close": "閉じる", "chars": "{0}字", "f.note": "指示", "f.fix": "修正", "f.cut": "削除",
+  "memo": "指示 — どう直すか", "memo.ph": "例: 最初の三行が間延びしている。会話に変えること。", "fix": "直した本文 — 自分で書くときだけ", "fix.ph": "空なら原文のままです。",
+  "cut.undo": "削除を取り消す", "cut.do": "このビートを削除", "revert": "修正を消す", "stat": "ビート {0} · 指示 {1} · 削除 {2} · {3}字",
+  "confirm": "書いた指示と直した本文をすべて消します。続けますか?" },
+zh: { "lang.aria": "语言", "sheet": "校对稿", "reset": "重置", "export": "导出指示", "lede": "点击片段标题，下方会打开指示栏。在<b>指示</b>里写修改方向，自己动手改时写在<b>改后正文</b>里。要整段删掉的片段用<b>删除</b>标记。写完后用上方的<b>导出指示</b>复制，再粘贴到对话里即可。所写内容保存在此浏览器中。",
+  "copy": "复制", "copied": "已复制", "close": "关闭", "chars": "{0}字", "f.note": "指示", "f.fix": "已改", "f.cut": "删除",
+  "memo": "指示 — 要怎么改", "memo.ph": "例：开头三行拖沓。改成对话。", "fix": "改后正文 — 仅在自己写时", "fix.ph": "留空则保持原文。",
+  "cut.undo": "取消删除", "cut.do": "删除这个片段", "revert": "清除修改", "stat": "片段 {0} · 指示 {1} · 删除 {2} · {3}字",
+  "confirm": "将清除所有已写的指示和改后正文。继续吗？" }
+};
+const LANGS = ["ko", "en", "ja", "zh"], LKEY = "slop-lang";
+const langOf = s => { s = String(s || "").toLowerCase(); return s.indexOf("ko") === 0 ? "ko" : s.indexOf("ja") === 0 ? "ja" : s.indexOf("zh") === 0 ? "zh" : "en"; };
+let LANG = (() => {
+  try { const v = localStorage.getItem(LKEY); if (LANGS.indexOf(v) >= 0) return v; } catch (e) {}
+  try { return langOf((navigator.languages && navigator.languages[0]) || navigator.language); } catch (e) { return "ko"; }
+})();
+function t(k){
+  const d = I18N[LANG] || I18N.ko;
+  let s = d[k];
+  if (s == null) s = I18N.ko[k];
+  if (s == null) return String(k);
+  const a = arguments;
+  return s.replace(/\{(\d)\}/g, (m, i) => a[+i + 1] == null ? "" : String(a[+i + 1]));
+}
+function applyStatic(){
+  const each = (at, fn) => Array.prototype.forEach.call(document.querySelectorAll("[" + at + "]"), el => fn(el, t(el.getAttribute(at))));
+  each("data-i18n", (el, s) => { el.textContent = s; });
+  each("data-i18n-html", (el, s) => { el.innerHTML = s; });
+  each("data-i18n-ph", (el, s) => { el.placeholder = s; });
+  each("data-i18n-aria", (el, s) => { el.setAttribute("aria-label", s); });
+  try { document.documentElement.lang = LANG === "zh" ? "zh-CN" : LANG; } catch (e) {}
+}
+applyStatic();
+function langPicker(redraw){
+  const sel = document.getElementById("lang");
+  if (!sel) return;
+  sel.value = LANG;
+  sel.addEventListener("change", () => {
+    if (LANGS.indexOf(sel.value) < 0) return;
+    LANG = sel.value;
+    try { localStorage.setItem(LKEY, LANG); } catch (e) {}
+    applyStatic(); redraw();
+  });
+}
 const BEATS = %DATA%;
 const KEY = "%KEY%";
 let st = {};
@@ -144,12 +203,12 @@ function render(){
     const shown = (s.fix.trim() ? s.fix.trim().split(/\n\s*\n/) : b.ps);
     el.innerHTML =
       '<div class="gut mono"><span class="n">' + String(i+1).padStart(2,"0") + '</span>' +
-      '<span class="len">' + lenOf(b) + '자</span></div>' +
+      '<span class="len">' + t("chars", lenOf(b)) + '</span></div>' +
       '<div class="col">' +
         '<div class="hd"><h2>' + esc(b.title) + '</h2>' +
-        (s.memo.trim() ? '<span class="flag note">지침</span>' : "") +
-        (s.fix.trim()  ? '<span class="flag note">고침</span>' : "") +
-        (s.cut         ? '<span class="flag cut">삭제</span>' : "") +
+        (s.memo.trim() ? '<span class="flag note">' + t("f.note") + '</span>' : "") +
+        (s.fix.trim()  ? '<span class="flag note">' + t("f.fix") + '</span>' : "") +
+        (s.cut         ? '<span class="flag cut">' + t("f.cut") + '</span>' : "") +
         '</div>' +
         '<div class="body">' +
           shown.map(p => p === BREAK
@@ -162,12 +221,12 @@ function render(){
       const pan = document.createElement("div");
       pan.className = "panel";
       pan.innerHTML =
-        '<label for="m-'+b.id+'">지침 — 어떻게 고칠지</label>' +
-        '<textarea class="memo" id="m-'+b.id+'" placeholder="예: 앞 세 줄이 늘어진다. 대사로 바꿀 것."></textarea>' +
-        '<label for="f-'+b.id+'">고친 본문 — 직접 쓸 때만</label>' +
-        '<textarea class="fix" id="f-'+b.id+'" placeholder="비워 두면 원본 그대로 갑니다."></textarea>' +
-        '<div class="row"><button data-act="cut">' + (s.cut ? "삭제 취소" : "이 비트 삭제") + '</button>' +
-        '<button data-act="revert">고침 지우기</button></div>';
+        '<label for="m-'+b.id+'">' + t("memo") + '</label>' +
+        '<textarea class="memo" id="m-'+b.id+'" placeholder="' + t("memo.ph") + '"></textarea>' +
+        '<label for="f-'+b.id+'">' + t("fix") + '</label>' +
+        '<textarea class="fix" id="f-'+b.id+'" placeholder="' + t("fix.ph") + '"></textarea>' +
+        '<div class="row"><button data-act="cut">' + (s.cut ? t("cut.undo") : t("cut.do")) + '</button>' +
+        '<button data-act="revert">' + t("revert") + '</button></div>';
       const m = pan.querySelector(".memo"), f = pan.querySelector(".fix");
       m.value = s.memo; f.value = s.fix;
       m.addEventListener("input", () => { s.memo = m.value; save(); paint(); });
@@ -190,16 +249,16 @@ function paint(){
     if (!s.cut) chars += s.fix.trim() ? s.fix.trim().replace(/[\s.,!?'"‘’“”]/g,"").length : lenOf(b);
   });
   document.getElementById("stat").textContent =
-    "비트 " + BEATS.length + " · 지침 " + notes + " · 삭제 " + cuts + " · " + chars.toLocaleString() + "자";
+    t("stat", BEATS.length, notes, cuts, chars.toLocaleString());
   BEATS.forEach((b,i) => {
     const s = st[b.id]; if (!s) return;
     const sec = document.querySelectorAll(".beat")[i]; if (!sec) return;
     const hd = sec.querySelector(".hd");
     hd.querySelectorAll(".flag").forEach(n => n.remove());
-    const add = (cls, t) => { const x = document.createElement("span"); x.className = "flag " + cls; x.textContent = t; hd.appendChild(x); };
-    if (s.memo.trim()) add("note","지침");
-    if (s.fix.trim())  add("note","고침");
-    if (s.cut)         add("cut","삭제");
+    const add = (cls, txt) => { const x = document.createElement("span"); x.className = "flag " + cls; x.textContent = txt; hd.appendChild(x); };
+    if (s.memo.trim()) add("note", t("f.note"));
+    if (s.fix.trim())  add("note", t("f.fix"));
+    if (s.cut)         add("cut", t("f.cut"));
   });
 }
 
@@ -224,12 +283,13 @@ document.getElementById("copy").addEventListener("click", async () => {
   ta.select();
   try { await navigator.clipboard.writeText(ta.value); } catch(e) { document.execCommand("copy"); }
   const btn = document.getElementById("copy");
-  btn.textContent = "복사됨"; setTimeout(() => btn.textContent = "복사", 1400);
+  btn.textContent = t("copied"); setTimeout(() => btn.textContent = t("copy"), 1400);
 });
 document.getElementById("close").addEventListener("click", () => document.getElementById("dlg").close());
 document.getElementById("reset").addEventListener("click", () => {
-  if (!confirm("적어둔 지침과 고친 본문을 전부 지웁니다. 계속할까요?")) return;
+  if (!confirm(t("confirm"))) return;
   st = {}; save(); render();
 });
+langPicker(render);
 render();
 </script>

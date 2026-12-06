@@ -6,6 +6,8 @@
   모양은 시크릿페이지 뷰어 B안(흰 종이 + 파랑, IBM Plex Sans KR)을 따른다.
   화면: #/ 표지 · 화 목록 / #/N N화 읽기. 읽던 화 · 자리는 이 브라우저에만 남는다(localStorage).
   이 페이지는 아무것도 발행하지 않는다 — capabilities 가 필요 없다.
+  화면 말(2026-12-07): 단추 · 안내만 보는 사람 언어(ko · en · ja · zh)로 바꾼다. 원고 · 제목 · 소개는 그대로.
+  고른 언어는 이 브라우저에만 남는다(머리 오른쪽 칸).
 -->
 <title>%TITLE%</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -40,6 +42,7 @@ h1,h2,p{margin:0}
 .top .mid{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center}
 .top .mid b{font-size:14px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .top .mid span{font-size:11.5px;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lang{flex:none;height:32px;max-width:84px;font:inherit;font-size:12px;color:var(--muted);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:0 4px;cursor:pointer}
 
 /* 표지 */
 .work{padding:28px 20px 0;display:flex;flex-direction:column;gap:12px}
@@ -94,17 +97,17 @@ h1,h2,p{margin:0}
 </style>
 
 <header class="top"><div class="wrap">
-  <a class="ib" id="back" href="#/" aria-label="목록으로">‹</a>
+  <a class="ib" id="back" href="#/" aria-label="목록으로" data-i18n-aria="back">‹</a>
   <div class="mid"><b id="htitle"></b><span id="hsub"></span></div>
-  <span class="ib none"></span>
+  <select class="lang" id="lang" aria-label="언어" data-i18n-aria="lang.aria"><option value="ko">한국어</option><option value="en">English</option><option value="ja">日本語</option><option value="zh">中文</option></select>
 </div></header>
 <main class="wrap" id="main"></main>
-<nav class="bot" id="bot" hidden aria-label="화 넘기기">
+<nav class="bot" id="bot" hidden aria-label="화 넘기기" data-i18n-aria="nav">
   <div class="prog"><i id="prog"></i></div>
   <div class="row">
-    <a class="bb" id="prev" href="#/"><span class="i">‹</span>이전 화</a>
-    <a class="bb" id="list" href="#/"><span class="i">≡</span>목록</a>
-    <a class="bb" id="next" href="#/"><span class="i">›</span>다음 화</a>
+    <a class="bb" id="prev" href="#/"><span class="i">‹</span><span data-i18n="prev">이전 화</span></a>
+    <a class="bb" id="list" href="#/"><span class="i">≡</span><span data-i18n="list">목록</span></a>
+    <a class="bb" id="next" href="#/"><span class="i">›</span><span data-i18n="next">다음 화</span></a>
   </div>
 </nav>
 
@@ -113,6 +116,47 @@ h1,h2,p{margin:0}
 <script>
 "use strict";
 // 화면에 붙는 글은 전부 textContent 로 넣는다 — 원고에 꺾쇠가 있어도 마크업이 되지 않게.
+// ── 화면 말 (2026-12-07) — 보는 사람 언어로 단추 · 안내만. 원고 · 제목 · 소개 · 태그는 그대로 ──
+// 고르는 법: 이 브라우저에 고른 값(LKEY) → 없으면 navigator.languages 첫째(ko* · ja* · zh*, 나머지 en).
+const I18N = {
+ko: { "lang.aria": "언어", "back": "목록으로", "nav": "화 넘기기", "prev": "이전 화", "list": "목록", "next": "다음 화",
+  "empty": "아직 발행된 화가 없어요.", "serial": "연재 · ", "ep.count": "{0}화", "chars": "{0}자", "updated": " · 갱신 {0}",
+  "ep.n": "{0}화", "from": "{0}화부터 보기", "cont": "이어 보기 · {0}화", "eps": "회차 {0}", "sort.desc": "최신 화부터", "sort.asc": "1화부터",
+  "reading": "읽는 중", "fin": "여기까지 발행됐어요." },
+en: { "lang.aria": "Language", "back": "Back to list", "nav": "Episode navigation", "prev": "Previous", "list": "List", "next": "Next",
+  "empty": "No episodes have been published yet.", "serial": "Serial · ", "ep.count": "{0} episodes", "chars": "{0} chars", "updated": " · updated {0}",
+  "ep.n": "Ep. {0}", "from": "Start from ep. {0}", "cont": "Continue · Ep. {0}", "eps": "Episodes · {0}", "sort.desc": "Newest first", "sort.asc": "From ep. 1",
+  "reading": "Reading", "fin": "That's everything published so far." },
+ja: { "lang.aria": "言語", "back": "目次へ", "nav": "話の移動", "prev": "前の話", "list": "目次", "next": "次の話",
+  "empty": "まだ発行された話がありません。", "serial": "連載 · ", "ep.count": "{0}話", "chars": "{0}字", "updated": " · 更新 {0}",
+  "ep.n": "{0}話", "from": "{0}話から読む", "cont": "続きから · {0}話", "eps": "全{0}話", "sort.desc": "新しい話から", "sort.asc": "1話から",
+  "reading": "読書中", "fin": "ここまで発行されています。" },
+zh: { "lang.aria": "语言", "back": "返回目录", "nav": "翻话", "prev": "上一话", "list": "目录", "next": "下一话",
+  "empty": "还没有发布任何一话。", "serial": "连载 · ", "ep.count": "{0}话", "chars": "{0}字", "updated": " · 更新于 {0}",
+  "ep.n": "第{0}话", "from": "从第{0}话开始看", "cont": "继续阅读 · 第{0}话", "eps": "共{0}话", "sort.desc": "最新的在前", "sort.asc": "从第1话开始",
+  "reading": "在读", "fin": "目前就发布到这里。" }
+};
+const LANGS = ["ko", "en", "ja", "zh"], LKEY = "slop-lang";
+const langOf = s => { s = String(s || "").toLowerCase(); return s.indexOf("ko") === 0 ? "ko" : s.indexOf("ja") === 0 ? "ja" : s.indexOf("zh") === 0 ? "zh" : "en"; };
+let LANG = (() => {
+  try { const v = localStorage.getItem(LKEY); if (LANGS.indexOf(v) >= 0) return v; } catch (e) {}
+  try { return langOf((navigator.languages && navigator.languages[0]) || navigator.language); } catch (e) { return "ko"; }
+})();
+function t(k){
+  const d = I18N[LANG] || I18N.ko;
+  let s = d[k];
+  if (s == null) s = I18N.ko[k];
+  if (s == null) return String(k);
+  const a = arguments;
+  return s.replace(/\{(\d)\}/g, (m, i) => a[+i + 1] == null ? "" : String(a[+i + 1]));
+}
+function applyStatic(){
+  const each = (at, fn) => Array.prototype.forEach.call(document.querySelectorAll("[" + at + "]"), el => fn(el, t(el.getAttribute(at))));
+  each("data-i18n", (el, s) => { el.textContent = s; });
+  each("data-i18n-aria", (el, s) => { el.setAttribute("aria-label", s); });
+  try { document.documentElement.lang = LANG === "zh" ? "zh-CN" : LANG; } catch (e) {}
+}
+applyStatic();
 const readJSON = id => { try { return JSON.parse(document.getElementById(id).textContent); } catch (e) { return null; } };
 const META = readJSON("slop-meta") || {};
 const BOOK = readJSON("book") || { eps: [], imgs: {} };
@@ -135,7 +179,7 @@ function el(tag, cls, text){
   if (text != null) e.textContent = text;
   return e;
 }
-const epName = e => e.t ? e.t : e.n + "화";
+const epName = e => e.t ? e.t : t("ep.n", e.n);
 const chars = e => e.ps.reduce((a, p) => a + (p === SCENE || IMG.test(p) ? 0 : p.replace(SKIP, "").length), 0);
 const fmt = n => n.toLocaleString("ko-KR");
 const idx = n => EPS.findIndex(e => e.n === n);
@@ -160,12 +204,12 @@ function cover(){
   $("bot").hidden = true;
   setHead(META.title || "", META.author || "", false);
   document.title = META.title || document.title;
-  if (!EPS.length) { main.appendChild(el("p", "empty", "아직 발행된 화가 없어요.")); return; }
+  if (!EPS.length) { main.appendChild(el("p", "empty", t("empty"))); return; }
 
   const w = el("section", "work");
   const k = el("p", "k");
-  k.append("연재 · ", el("b", "", EPS.length + "화"), " · " + fmt(EPS.reduce((a, e) => a + chars(e), 0)) + "자"
-    + (META.updated ? " · 갱신 " + META.updated : ""));
+  k.append(t("serial"), el("b", "", t("ep.count", EPS.length)), " · " + t("chars", fmt(EPS.reduce((a, e) => a + chars(e), 0)))
+    + (META.updated ? t("updated", META.updated) : ""));
   w.appendChild(k);
   w.appendChild(el("h1", "", META.title || ""));
   if (META.author) {
@@ -186,19 +230,19 @@ function cover(){
   main.appendChild(w);
 
   const cta = el("div", "cta");
-  const first = el("a", "btn grow" + (MEM.last ? "" : " pri"), EPS[0].n + "화부터 보기");
+  const first = el("a", "btn grow" + (MEM.last ? "" : " pri"), t("from", EPS[0].n));
   first.href = "#/" + EPS[0].n;
   cta.appendChild(first);
   if (MEM.last && idx(MEM.last) >= 0) {
-    const go = el("a", "btn pri grow", "이어 보기 · " + MEM.last + "화");
+    const go = el("a", "btn pri grow", t("cont", MEM.last));
     go.href = "#/" + MEM.last;
     cta.appendChild(go);
   }
   main.appendChild(cta);
 
   const lh = el("div", "lh");
-  lh.appendChild(el("h2", "", "회차 " + EPS.length));
-  const sort = el("button", "", MEM.desc ? "최신 화부터" : "1화부터");
+  lh.appendChild(el("h2", "", t("eps", EPS.length)));
+  const sort = el("button", "", MEM.desc ? t("sort.desc") : t("sort.asc"));
   sort.type = "button";
   sort.addEventListener("click", () => { MEM.desc = !MEM.desc; saveMem(MEM); cover(); });
   lh.appendChild(sort);
@@ -208,8 +252,8 @@ function cover(){
   (MEM.desc ? EPS.slice().reverse() : EPS).forEach(e => {
     const a = el("a", "ep" + (e.n === MEM.last ? " now" : MEM.read[e.n] ? " read" : ""));
     a.href = "#/" + e.n;
-    a.append(el("span", "n", e.n + "화"), el("span", "t", e.t || ""),
-             el("span", "s", e.n === MEM.last ? "읽는 중" : fmt(chars(e)) + "자"));
+    a.append(el("span", "n", t("ep.n", e.n)), el("span", "t", e.t || ""),
+             el("span", "s", e.n === MEM.last ? t("reading") : t("chars", fmt(chars(e)))));
     list.appendChild(a);
   });
   main.appendChild(list);
@@ -223,12 +267,12 @@ function reader(n){
   const e = EPS[i], prev = EPS[i - 1], next = EPS[i + 1];
   const main = $("main");
   main.replaceChildren();
-  setHead(META.title || "", e.n + "화" + (e.t ? " · " + e.t : ""), true);
-  document.title = e.n + "화" + (e.t ? " " + e.t : "") + " — " + (META.title || "");
+  setHead(META.title || "", t("ep.n", e.n) + (e.t ? " · " + e.t : ""), true);
+  document.title = t("ep.n", e.n) + (e.t ? " " + e.t : "") + " — " + (META.title || "");
 
   const art = el("article", "art");
   const eh = el("div", "eh");
-  if (e.t) eh.appendChild(el("span", "", e.n + "화"));      // 이름 없는 화는 「N화」 한 줄만
+  if (e.t) eh.appendChild(el("span", "", t("ep.n", e.n)));      // 이름 없는 화는 「N화」 한 줄만
   eh.appendChild(el("h1", "", epName(e)));
   art.appendChild(eh);
   e.ps.forEach(p => {
@@ -254,12 +298,12 @@ function reader(n){
   if (next) {
     const a = el("a", "btn pri next");
     a.href = "#/" + next.n;
-    a.append("다음 화", el("small", "", next.n + "화" + (next.t ? " · " + next.t : "")));
+    a.append(t("next"), el("small", "", t("ep.n", next.n) + (next.t ? " · " + next.t : "")));
     end.appendChild(a);
   } else {
-    end.appendChild(el("p", "fin", "여기까지 발행됐어요."));
+    end.appendChild(el("p", "fin", t("fin")));
   }
-  const back = el("a", "btn", "목록으로");
+  const back = el("a", "btn", t("back"));
   back.href = "#/";
   end.appendChild(back);
   main.appendChild(end);
@@ -305,5 +349,19 @@ function route(){
   if (m) reader(+m[1]); else cover();
 }
 window.addEventListener("hashchange", route);
+{
+  const sel = $("lang");
+  if (sel) {
+    sel.value = LANG;
+    sel.addEventListener("change", () => {
+      if (LANGS.indexOf(sel.value) < 0) return;
+      LANG = sel.value;
+      try { localStorage.setItem(LKEY, LANG); } catch (e) {}
+      const y = window.scrollY;
+      applyStatic(); route();
+      window.scrollTo(0, y);
+    });
+  }
+}
 route();
 </script>

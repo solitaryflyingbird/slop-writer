@@ -8,6 +8,8 @@ try { puppeteer = require(fs.existsSync(path.join(os.homedir(), "node_modules/pu
 catch (e) { console.log("건너뜀: puppeteer-core 가 없어요."); process.exit(0); }
 const CHROME = ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome", "/usr/bin/chromium"].find(fs.existsSync);
 if (!CHROME) { console.log("건너뜀: 크롬이 없어요."); process.exit(0); }
+// 화면은 보는 사람 언어를 따른다(2026-12-07). 이 시험은 한국어 화면을 본다 — 브라우저 언어를 ko-KR 로 못 박는다.
+const 한국어 = pg => pg.evaluateOnNewDocument(() => { for (const [k, v] of [["language", "ko-KR"], ["languages", ["ko-KR", "ko"]]]) Object.defineProperty(Navigator.prototype, k, { get: () => v, configurable: true }); });
 
 const ROOT = path.resolve(__dirname, "..");
 const T = fs.mkdtempSync(path.join(os.tmpdir(), "지침고치기-"));
@@ -24,7 +26,7 @@ const PTS_ADD = "19. 시험으로 더한 포인트.";
 
 (async () => {
   const b = await puppeteer.launch({ executablePath: CHROME, headless: "new" });
-  const p = await b.newPage(); const errs = [];
+  const p = await b.newPage(); await 한국어(p); const errs = [];
   p.on("pageerror", e => errs.push(e.message));
   await p.evaluateOnNewDocument(() => {
     localStorage.clear();

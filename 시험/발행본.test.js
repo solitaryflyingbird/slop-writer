@@ -7,6 +7,8 @@ try { puppeteer = require(fs.existsSync(path.join(os.homedir(), "node_modules/pu
 catch (e) { console.log("건너뜀: puppeteer-core 가 없어요."); process.exit(0); }
 const CHROME = ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome", "/usr/bin/chromium"].find(fs.existsSync);
 if (!CHROME) { console.log("건너뜀: 크롬이 없어요."); process.exit(0); }
+// 화면은 보는 사람 언어를 따른다(2026-12-07). 이 시험은 한국어 화면을 본다 — 브라우저 언어를 ko-KR 로 못 박는다.
+const 한국어 = pg => pg.evaluateOnNewDocument(() => { for (const [k, v] of [["language", "ko-KR"], ["languages", ["ko-KR", "ko"]]]) Object.defineProperty(Navigator.prototype, k, { get: () => v, configurable: true }); });
 
 const ROOT = path.resolve(__dirname, "..");
 const T = fs.mkdtempSync(path.join(os.tmpdir(), "발행본-"));
@@ -58,7 +60,7 @@ ok(code === 1 && fs.existsSync(path.join(T2, "발행 정보.md")) && !fs.existsS
 (async () => {
   const b = await puppeteer.launch({ executablePath: CHROME, headless: "new" });
   for (const w of [375, 1200]) {
-    const p = await b.newPage(); const errs = [];
+    const p = await b.newPage(); await 한국어(p); const errs = [];
     p.on("pageerror", e => errs.push(e.message.split("\n")[0]));
     await p.setViewport({ width: w, height: 800 });
     await p.goto("file://" + FILE); await p.evaluate(() => localStorage.clear());   // 앞 폭에서 읽은 기록을 지운다
@@ -110,7 +112,7 @@ ok(code === 1 && fs.existsSync(path.join(T2, "발행 정보.md")) && !fs.existsS
   execFileSync("python3", [path.join(ROOT, "작업시 필독/도구/통합교정지생성.py"), "1화 예시.md", "2화 둘째 밤.md", "3화a 갈래.md", "4화 — 다음편.md",
     "--state", "표시.json", "--out", "교정지.html", "--style", path.join(ROOT, "작업시 필독/문체 예시포함.md")], { cwd: T, stdio: "pipe" });
   for (const fixd of [true, false]) {
-    const q = await b.newPage(); const errs = [];
+    const q = await b.newPage(); await 한국어(q); const errs = [];
     q.on("pageerror", e => errs.push(e.message.split("\n")[0]));
     await q.evaluateOnNewDocument(() => { localStorage.clear(); window.claude = { use: async n => n === "artifact" ? { publish: async () => { window.__pub = 1; } }
       : n === "comments" ? { canSendToClaude: async () => "available", anchorFor: async () => ({}), sendToClaude: async o => { window.__ping = o.text; } } : null }; });
@@ -136,7 +138,7 @@ ok(code === 1 && fs.existsSync(path.join(T2, "발행 정보.md")) && !fs.existsS
   execFileSync("python3", [path.join(ROOT, "작업시 필독/도구/통합교정지생성.py"), "1화 예시.md", "2화 둘째 밤.md",
     "--out", "숨김.html", "--style", path.join(ROOT, "작업시 필독/문체 예시포함.md")], { cwd: T, stdio: "pipe" });
   {
-    const q = await b.newPage(); const errs = [];
+    const q = await b.newPage(); await 한국어(q); const errs = [];
     q.on("pageerror", e => errs.push(e.message.split("\n")[0]));
     await q.evaluateOnNewDocument(() => { localStorage.clear(); window.claude = { use: async n => n === "artifact" ? { publish: async () => {} }
       : n === "comments" ? { canSendToClaude: async () => "available", anchorFor: async () => ({}), sendToClaude: async o => { window.__ping = o.text; } } : null }; });
@@ -153,7 +155,7 @@ ok(code === 1 && fs.existsSync(path.join(T2, "발행 정보.md")) && !fs.existsS
     await q.close();
   }
   // 저장소가 막혀도 돈다
-  const p = await b.newPage(); const errs = [];
+  const p = await b.newPage(); await 한국어(p); const errs = [];
   p.on("pageerror", e => errs.push(e.message));
   await p.evaluateOnNewDocument(() => { Object.defineProperty(window, "localStorage", { get() { throw new Error("blocked"); } }); });
   await p.goto("file://" + FILE + "#/1"); await new Promise(r => setTimeout(r, 300));

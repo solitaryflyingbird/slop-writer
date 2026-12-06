@@ -35,6 +35,7 @@
     #sug               수정 제안 — 칸마다 A·B·C 세 안을 달라고 건다 (2026-10-31)
     #pub               발행 — 몇 화까지 고르는 창(#pdlg)을 연다. 콘솔 알림만 보내고 **발행하지 않는다** (2026-12-03)
     #cmd               보낼 때 붙일 명령 (비우면 '수정', 고친 본문이 있으면 '확정'). 콘솔로 가는 짧은 알림에만 실린다
+    #lang              화면 언어 — ko · en · ja · zh. 이 브라우저에만 적고 문서 · 상태에는 안 넣는다 (2026-12-07)
     #send              클로드에게 보내기 — **유일한 api.publish** (doSend, 화면을 떠날 때 자동으로도 부른다)
                        누를 때는 comments.sendToClaude 로 콘솔에 알림을 먼저 보내고 발행한다 (2026-10-28)
     #fold              머리 접기
@@ -57,6 +58,7 @@
       div.panel        지침 · 고친 본문 · 단추 넷 (열렸을 때만)
 
   --- 스크립트 순서 ---------------------------------------------------------
+  0 화면 말    I18N(ko · en · ja · zh) · t() · applyStatic() · canonCmd() — 클로드에게 가는 글은 늘 한국어
   1 상수      TEMPLATE · EPS · IMGS · STYLE · LV(문체 타입 정의) · lvOf · T6(문체 6 검사)
   2 상태      STATE · STAMP 로 옛 표시 버리기 · save()
   3 저장 열쇠 unified-proof-v2(표시, 판본에 묶임)
@@ -116,6 +118,9 @@ body{margin:0;background:var(--paper);color:var(--ink);
 /* 보낼 때 붙일 명령. 비우면 '수정', 표시한 비트에 고친 본문이 있으면 '확정' (2026-10-31). 콘솔 알림에만 실린다 (2026-10-28). */
 #cmd{width:6.2rem;font:inherit;font-size:.78rem;padding:.3rem .5rem;border-radius:.2rem;border:1px solid var(--rule);background:var(--card);color:var(--ink)}
 #cmd:focus{outline:none;border-color:var(--accent)}
+/* 화면 언어 (2026-12-07). 작게 — 머리를 접으면 같이 숨는다. */
+#lang{font:inherit;font-size:.72rem;padding:.24rem .2rem;border-radius:.2rem;border:1px solid var(--rule);background:var(--card);color:var(--dim);max-width:6.2rem}
+#lang:focus{outline:none;border-color:var(--accent)}
 body.folded .bar .top > *{display:none}
 body.folded .bar .top > .stat,
 body.folded .bar .top > .sp,
@@ -341,87 +346,87 @@ body[data-mode="read"] .bar{padding-bottom:0}
 
 <div class="bar">
   <div class="top">
-    <div class="mode" id="mode" role="group" aria-label="보기 방식">
-      <button data-m="edit">교정</button><button data-m="read">읽기</button><button data-m="sum">요약</button>
+    <div class="mode" id="mode" role="group" aria-label="보기 방식" data-i18n-aria="mode.aria">
+      <button data-m="edit" data-i18n="mode.edit">교정</button><button data-m="read" data-i18n="mode.read">읽기</button><button data-m="sum" data-i18n="mode.sum">요약</button>
     </div>
     <h1>%TITLE%</h1>
-    <span class="sub mono">%SUB%</span>
+    <span class="sub mono" id="stampsub">%SUB%</span>
     <span class="sp"></span>
     <span class="stat mono" id="stat"></span>
-    <button id="kind" hidden title="이 화를 큰그림(설계·시놉시스)으로 다룰지 본문(원고)으로 다룰지">본문</button>
-    <button id="rcopy">전문 복사</button>
-    <button id="copy">지침 복사</button>
-    <button id="styl">문체 수정</button>
-    <button id="bon">본문화</button>
-    <button id="upd">표시 지우기</button>
-    <button id="sug" hidden>수정 제안</button>
-    <button id="pub" title="확정된 원고로 읽기용 발행본을 만들어 달라고 합니다">발행</button>
-    <input id="cmd" list="cmdlist" placeholder="수정" aria-label="보낼 때 붙일 명령" autocomplete="off">
+    <button id="kind" hidden title="이 화를 큰그림(설계·시놉시스)으로 다룰지 본문(원고)으로 다룰지" data-i18n-title="kind.title" data-i18n="kind.body">본문</button>
+    <button id="rcopy" data-i18n="rcopy">전문 복사</button>
+    <button id="copy" data-i18n="copy">지침 복사</button>
+    <button id="styl" data-i18n="styl">문체 수정</button>
+    <button id="bon" data-i18n="bon">본문화</button>
+    <button id="upd" data-i18n="upd">표시 지우기</button>
+    <button id="sug" hidden data-i18n="sug">수정 제안</button>
+    <button id="pub" title="확정된 원고로 읽기용 발행본을 만들어 달라고 합니다" data-i18n="pub" data-i18n-title="pub.title">발행</button>
+    <input id="cmd" list="cmdlist" placeholder="수정" aria-label="보낼 때 붙일 명령" data-i18n-aria="cmd.aria" autocomplete="off">
     <datalist id="cmdlist"><option value="확정"><option value="수정"><option value="제안"><option value="점검"><option value="평가"></datalist>
     <button class="solid" id="send">클로드에게 보내기</button>
+    <select id="lang" aria-label="언어" data-i18n-aria="lang.aria"><option value="ko">한국어</option><option value="en">English</option><option value="ja">日本語</option><option value="zh">中文</option></select>
     <button id="fold" aria-label="머리 접기">▴</button>
   </div>
   <nav id="tabs"></nav>
 </div>
 
 <div class="sheet">
-  <p class="lede">비트 제목을 누르면 지침 칸이 열립니다. <b>지침</b>에는 고칠 방향을, <b>고친 본문</b>에는 직접 쓴 문장을 넣습니다. 한두 줄만 손볼 때는 <b>원본 넣기</b>로 본문을 끌어와 그 위에서 고치세요. 통째로 뺄 비트는 <b>삭제</b>로 표시하세요.<br><br><b>전문 복사</b>는 지금 열린 화의 본문 전체를 문단 사이 빈 줄 하나로 가져갑니다. 고친 본문이 있으면 고친 쪽이, 삭제로 표시한 비트는 빠진 채로 나갑니다.<br><br><b>클로드에게 보내기</b>를 누르면 적은 내용이 저장되고, 콘솔의 클로드에게 바로 알림이 갑니다. 콘솔에 따로 칠 필요가 없습니다. 옆 칸에 <b>명령</b>(확정·수정·'3, 4 합체' 등)을 적으면 같이 가고, 비우면 '수정'입니다. 고친 본문이 있으면 '확정'이 됩니다. 깜빡하고 이 화면을 벗어나면 저장만 저절로 되니, 그때는 콘솔에 명령을 쳐 주세요.<br>머리의 <b>판본 도장</b>이 최근에 받은 것과 다르면 이 화면이 옛 판입니다. <b>링크를 다시 열면</b> 최신으로 옵니다.<span class="pc-only"><br><br>PC에서는 고친 본문의 <b>붉은 곳을 두 번 누르면</b> 그 부분만 원래대로 돌아갑니다. 빠진 문단은 회색 표시를 두 번 누르면 되살아납니다. 실수했으면 <b>Ctrl+Z</b>.</span></p>
+  <p class="lede" data-i18n-html="lede">비트 제목을 누르면 지침 칸이 열립니다. <b>지침</b>에는 고칠 방향을, <b>고친 본문</b>에는 직접 쓴 문장을 넣습니다. 한두 줄만 손볼 때는 <b>원본 넣기</b>로 본문을 끌어와 그 위에서 고치세요. 통째로 뺄 비트는 <b>삭제</b>로 표시하세요.<br><br><b>전문 복사</b>는 지금 열린 화의 본문 전체를 문단 사이 빈 줄 하나로 가져갑니다. 고친 본문이 있으면 고친 쪽이, 삭제로 표시한 비트는 빠진 채로 나갑니다.<br><br><b>클로드에게 보내기</b>를 누르면 적은 내용이 저장되고, 콘솔의 클로드에게 바로 알림이 갑니다. 콘솔에 따로 칠 필요가 없습니다. 옆 칸에 <b>명령</b>(확정·수정·'3, 4 합체' 등)을 적으면 같이 가고, 비우면 '수정'입니다. 고친 본문이 있으면 '확정'이 됩니다. 깜빡하고 이 화면을 벗어나면 저장만 저절로 되니, 그때는 콘솔에 명령을 쳐 주세요.<br>머리의 <b>판본 도장</b>이 최근에 받은 것과 다르면 이 화면이 옛 판입니다. <b>링크를 다시 열면</b> 최신으로 옵니다.<span class="pc-only"><br><br>PC에서는 고친 본문의 <b>붉은 곳을 두 번 누르면</b> 그 부분만 원래대로 돌아갑니다. 빠진 문단은 회색 표시를 두 번 누르면 되살아납니다. 실수했으면 <b>Ctrl+Z</b>.</span></p>
   <div id="doc"></div>
 </div>
 
 <dialog id="sdlg">
-  <div class="dlg-hd"><strong>문체 수정</strong><span class="gmark" id="gmark" hidden>지침 고침</span><span class="sp"></span>
-    <button id="gopen">지침 고치기</button><button id="sclose">닫기</button></div>
+  <div class="dlg-hd"><strong data-i18n="styl">문체 수정</strong><span class="gmark" id="gmark" hidden data-i18n="gmark">지침 고침</span><span class="sp"></span>
+    <button id="gopen" data-i18n="gopen">지침 고치기</button><button id="sclose" data-i18n="close">닫기</button></div>
   <div class="dlg-bd">
-    <p class="note">아래 지침대로 고쳐 달라고 보냅니다. 고친 결과는 <b>고침 본문</b>으로 돌아옵니다.
-      <b>원본은 건드리지 않습니다.</b><br>비트는 먼저 패널의 <b>문체 수정 선택</b>으로 고르고, 여기서 타입을 골라 한꺼번에 겁니다.<br>타입 정의와 아래 문체 포인트는 <b>지침 고치기</b>로 고칠 수 있습니다.</p>
-    <div class="lv" id="lvrow"><span class="sub mono">타입</span></div>
+    <p class="note" data-i18n-html="sdlg.note">아래 지침대로 고쳐 달라고 보냅니다. 고친 결과는 <b>고침 본문</b>으로 돌아옵니다. <b>원본은 건드리지 않습니다.</b><br>비트는 먼저 패널의 <b>문체 수정 선택</b>으로 고르고, 여기서 타입을 골라 한꺼번에 겁니다.<br>타입 정의와 아래 문체 포인트는 <b>지침 고치기</b>로 고칠 수 있습니다.</p>
+    <div class="lv" id="lvrow"><span class="sub mono" data-i18n="type">타입</span></div>
     <p class="lvdesc" id="lvdesc"></p>
     <p class="t6" id="t6" hidden></p>
     <pre id="srules"></pre>
-    <div class="row" id="srow"><button id="sone">선택한 비트만</button>
-      <button class="solid" id="sall">이 화 전체</button></div>
+    <div class="row" id="srow"><button id="sone" data-i18n="sone">선택한 비트만</button>
+      <button class="solid" id="sall" data-i18n="sall">이 화 전체</button></div>
     <div id="gedit" hidden>
-      <p class="note">고친 지침은 이 교정지에서 바로 쓰이고(문체 요청에 이 정의가 실려 나갑니다), <b>보내기</b>를 누르면 클로드가 문서에도 반영합니다. 위 번호를 눌러 다른 타입으로 옮겨 가며 고칠 수 있습니다.</p>
-      <label for="gtype">타입 <span id="gtn"></span> 정의 — 첫 줄은 「번호 · 이름. 설명」</label>
+      <p class="note" data-i18n-html="g.note">고친 지침은 이 교정지에서 바로 쓰이고(문체 요청에 이 정의가 실려 나갑니다), <b>보내기</b>를 누르면 클로드가 문서에도 반영합니다. 위 번호를 눌러 다른 타입으로 옮겨 가며 고칠 수 있습니다.</p>
+      <label for="gtype"><span data-i18n="g.typeA">타입</span> <span id="gtn"></span> <span data-i18n="g.typeB">정의 — 첫 줄은 「번호 · 이름. 설명」</span></label>
       <textarea id="gtype" spellcheck="false"></textarea>
-      <label for="gpts">문체 포인트 전체 — 모든 문체 타입이 기준으로 삼습니다</label>
+      <label for="gpts" data-i18n="g.pts">문체 포인트 전체 — 모든 문체 타입이 기준으로 삼습니다</label>
       <textarea id="gpts" spellcheck="false"></textarea>
-      <div class="row"><button id="greset">처음대로</button><button id="gcancel">취소</button>
-        <button class="solid" id="gsave">저장</button></div>
+      <div class="row"><button id="greset" data-i18n="greset">처음대로</button><button id="gcancel" data-i18n="gcancel">취소</button>
+        <button class="solid" id="gsave" data-i18n="gsave">저장</button></div>
     </div>
   </div>
 </dialog>
 
 <dialog id="bdlg">
-  <div class="dlg-hd"><strong>본문화</strong><span class="sp"></span><button id="bclose">닫기</button></div>
+  <div class="dlg-hd"><strong data-i18n="bon">본문화</strong><span class="sp"></span><button id="bclose" data-i18n="close">닫기</button></div>
   <div class="dlg-bd">
-    <p class="note"><b>빈 화</b>에 소설 본문을 <b>새로 써</b> 달라고 보냅니다. 이미 쓴 글을 고치는 기능이 아닙니다 — 그건 문체 수정 · 지침입니다.<br>보내면 클로드가 이 화를 비트로 나눠 쓰고, 교정지를 다시 올립니다.</p>
-    <label for="bmemo">줄거리 · 지침 — 무슨 일이 일어나는지, 어떻게 쓸지. 문체는 문체 수정 지침(문체 포인트)을 따릅니다</label>
-    <textarea id="bmemo" placeholder="예: 주인공이 이세계 마왕군 인사팀에 입사한다. 첫 면담 상대는 용사 파티의 스파이. 1인칭, 대사 위주, 끝은 반전으로."></textarea>
-    <div class="row"><label for="bn">목표 글자수</label><input id="bn" class="bn" type="number" min="0" step="100" inputmode="numeric" placeholder="비우면 알아서">
-      <label for="bk">비트 수</label><input id="bk" class="bn bk" type="number" min="1" max="40" step="1" inputmode="numeric" placeholder="알아서"></div>
-    <p class="sub">글자수는 대략 — 딱 맞추지 않습니다. 비트 수는 그대로 지킵니다.</p>
-    <div class="row"><span class="sp"></span><button id="bx" hidden>본문화 해제</button>
-      <button class="solid" id="ball">이 화에 걸기</button></div>
+    <p class="note" data-i18n-html="b.note"><b>빈 화</b>에 소설 본문을 <b>새로 써</b> 달라고 보냅니다. 이미 쓴 글을 고치는 기능이 아닙니다 — 그건 문체 수정 · 지침입니다.<br>보내면 클로드가 이 화를 비트로 나눠 쓰고, 교정지를 다시 올립니다.</p>
+    <label for="bmemo" data-i18n="b.memo">줄거리 · 지침 — 무슨 일이 일어나는지, 어떻게 쓸지. 문체는 문체 수정 지침(문체 포인트)을 따릅니다</label>
+    <textarea id="bmemo" placeholder="예: 주인공이 이세계 마왕군 인사팀에 입사한다. 첫 면담 상대는 용사 파티의 스파이. 1인칭, 대사 위주, 끝은 반전으로." data-i18n-ph="b.memo.ph"></textarea>
+    <div class="row"><label for="bn" data-i18n="b.n">목표 글자수</label><input id="bn" class="bn" type="number" min="0" step="100" inputmode="numeric" placeholder="비우면 알아서" data-i18n-ph="b.n.ph">
+      <label for="bk" data-i18n="b.k">비트 수</label><input id="bk" class="bn bk" type="number" min="1" max="40" step="1" inputmode="numeric" placeholder="알아서" data-i18n-ph="b.k.ph"></div>
+    <p class="sub" data-i18n="b.sub">글자수는 대략 — 딱 맞추지 않습니다. 비트 수는 그대로 지킵니다.</p>
+    <div class="row"><span class="sp"></span><button id="bx" hidden data-i18n="bx">본문화 해제</button>
+      <button class="solid" id="ball" data-i18n="ball">이 화에 걸기</button></div>
   </div>
 </dialog>
 <dialog id="dlg">
-  <div class="dlg-hd"><strong>지침</strong><span class="sp"></span>
-    <button id="dcopy">복사</button><button id="dclose">닫기</button></div>
+  <div class="dlg-hd"><strong data-i18n="dlg.h">지침</strong><span class="sp"></span>
+    <button id="dcopy" data-i18n="dcopy">복사</button><button id="dclose" data-i18n="close">닫기</button></div>
   <div class="dlg-bd"><textarea id="out" readonly></textarea></div>
 </dialog>
 <dialog id="pdlg">
-  <div class="dlg-hd"><strong>발행</strong><span class="sp"></span><button id="pclose">닫기</button></div>
+  <div class="dlg-hd"><strong data-i18n="pub">발행</strong><span class="sp"></span><button id="pclose" data-i18n="close">닫기</button></div>
   <div class="dlg-bd">
-    <p class="note">확정된 원고로 <b>읽기 전용 발행본</b>을 만들어 달라고 클로드에게 보냅니다. 발행본은 이 교정지와 따로 된 링크이고, 다시 발행해도 링크는 그대로입니다.<br>갈래 · 다음편 · 별첨은 들어가지 않습니다.</p>
-    <p class="warn" id="pwarn" hidden>아직 확정하지 않은 고침이 있습니다. 발행본에는 <b>확정된 원고만</b> 들어갑니다.</p>
-    <div class="row"><span>1화부터</span><select id="pupto" aria-label="몇 화까지"></select><span>까지</span></div>
-    <label class="chk"><input type="checkbox" id="phide" checked> 발행한 화는 교정지에서 숨기기</label>
-    <div class="row"><span class="sp"></span><button class="solid" id="pgo">발행 요청</button></div>
+    <p class="note" data-i18n-html="p.note">확정된 원고로 <b>읽기 전용 발행본</b>을 만들어 달라고 클로드에게 보냅니다. 발행본은 이 교정지와 따로 된 링크이고, 다시 발행해도 링크는 그대로입니다.<br>갈래 · 다음편 · 별첨은 들어가지 않습니다.</p>
+    <p class="warn" id="pwarn" hidden data-i18n-html="p.warn">아직 확정하지 않은 고침이 있습니다. 발행본에는 <b>확정된 원고만</b> 들어갑니다.</p>
+    <div class="row"><span data-i18n="p.from">1화부터</span><select id="pupto" aria-label="몇 화까지" data-i18n-aria="p.upto"></select><span data-i18n="p.to">까지</span></div>
+    <label class="chk"><input type="checkbox" id="phide" checked> <span data-i18n="p.hide">발행한 화는 교정지에서 숨기기</span></label>
+    <div class="row"><span class="sp"></span><button class="solid" id="pgo" data-i18n="pgo">발행 요청</button></div>
     <div id="phid" hidden>
-      <h3>숨긴 화</h3>
-      <p class="note">꺼내면 교정지에 다시 나옵니다. 고쳐서 확정하면 발행본도 같은 링크로 같이 바뀝니다.</p>
+      <h3 data-i18n="p.hid">숨긴 화</h3>
+      <p class="note" data-i18n="p.hid.note">꺼내면 교정지에 다시 나옵니다. 고쳐서 확정하면 발행본도 같은 링크로 같이 바뀝니다.</p>
       <ul id="phlist"></ul>
     </div>
   </div>
@@ -430,7 +435,416 @@ body[data-mode="read"] .bar{padding-bottom:0}
 
 <script>
 // 스크립트 오류는 숨기지 않고 화면 아래에 띄운다 — 조용히 글이 사라지면 사람이 까닭을 모른다 (2026-12-02).
-if (typeof window.addEventListener === "function") window.addEventListener("error", ev => { try { let d = document.getElementById("jserr"); if (!d) { d = document.createElement("div"); d.id = "jserr"; d.setAttribute("role", "alert"); d.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#7a1f1f;color:#fff;padding:10px 12px;border-radius:8px;font:14px/1.5 system-ui,sans-serif;white-space:pre-wrap"; document.body.appendChild(d); } d.textContent = "교정지 스크립트 오류 — 화면이 덜 그려졌을 수 있어요. 이 글을 클로드에게 알려 주세요.\n" + (ev.message || "") + (ev.lineno ? " (" + ev.lineno + "줄)" : ""); } catch (e) {} });
+if (typeof window.addEventListener === "function") window.addEventListener("error", ev => { try { let d = document.getElementById("jserr"); if (!d) { d = document.createElement("div"); d.id = "jserr"; d.setAttribute("role", "alert"); d.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#7a1f1f;color:#fff;padding:10px 12px;border-radius:8px;font:14px/1.5 system-ui,sans-serif;white-space:pre-wrap"; document.body.appendChild(d); } let head = "교정지 스크립트 오류 — 화면이 덜 그려졌을 수 있어요. 이 글을 클로드에게 알려 주세요.", line = ev.lineno ? " (" + ev.lineno + "줄)" : ""; try { head = t("jserr"); line = ev.lineno ? t("jserr.line", ev.lineno) : ""; } catch (e2) {} d.textContent = head + "\n" + (ev.message || "") + line; } catch (e) {} });
+// ── 화면 말 (2026-12-07) ────────────────────────────────────────────
+// 보는 사람의 언어로 **화면만** 바꾼다 — ko · en · ja · zh. 고르는 법: 이 브라우저에 고른 값(LKEY)이 있으면 그것,
+// 없으면 navigator.languages 첫째(ko* · ja* · zh*, 나머지는 en). 머리의 언어 칸으로 바꾸면 이 브라우저에만 적는다.
+// **클로드에게 가는 글은 늘 한국어다** — report() · pingText() · 발행 · 꺼내기 알림 · ASK · LV · STATE 는 손대지 않는다.
+// 고른 언어는 STATE 에도 자기복제 문서에도 들어가지 않는다(화면 DOM 과 이 브라우저 저장소에만 있다).
+// 한국어 값은 마크업 · 옛 글과 **똑같아야** 한다(시험이 마크업과 맞대 본다). 마크업 글은 data-i18n* 로 단다.
+const I18N = {
+ko: {
+  "lang.aria": "언어", "mode.aria": "보기 방식", "mode.edit": "교정", "mode.read": "읽기", "mode.sum": "요약",
+  "kind.title": "이 화를 큰그림(설계·시놉시스)으로 다룰지 본문(원고)으로 다룰지", "kind.big": "큰그림", "kind.body": "본문",
+  "rcopy": "전문 복사", "copy": "지침 복사", "styl": "문체 수정", "bon": "본문화", "upd": "표시 지우기", "sug": "수정 제안",
+  "pub": "발행", "pub.title": "확정된 원고로 읽기용 발행본을 만들어 달라고 합니다", "cmd.aria": "보낼 때 붙일 명령",
+  "send": "클로드에게 보내기", "fold": "머리 접기", "unfold": "머리 펼치기",
+  "lede": "비트 제목을 누르면 지침 칸이 열립니다. <b>지침</b>에는 고칠 방향을, <b>고친 본문</b>에는 직접 쓴 문장을 넣습니다. 한두 줄만 손볼 때는 <b>원본 넣기</b>로 본문을 끌어와 그 위에서 고치세요. 통째로 뺄 비트는 <b>삭제</b>로 표시하세요.<br><br><b>전문 복사</b>는 지금 열린 화의 본문 전체를 문단 사이 빈 줄 하나로 가져갑니다. 고친 본문이 있으면 고친 쪽이, 삭제로 표시한 비트는 빠진 채로 나갑니다.<br><br><b>클로드에게 보내기</b>를 누르면 적은 내용이 저장되고, 콘솔의 클로드에게 바로 알림이 갑니다. 콘솔에 따로 칠 필요가 없습니다. 옆 칸에 <b>명령</b>(확정·수정·'3, 4 합체' 등)을 적으면 같이 가고, 비우면 '수정'입니다. 고친 본문이 있으면 '확정'이 됩니다. 깜빡하고 이 화면을 벗어나면 저장만 저절로 되니, 그때는 콘솔에 명령을 쳐 주세요.<br>머리의 <b>판본 도장</b>이 최근에 받은 것과 다르면 이 화면이 옛 판입니다. <b>링크를 다시 열면</b> 최신으로 옵니다.<span class=\"pc-only\"><br><br>PC에서는 고친 본문의 <b>붉은 곳을 두 번 누르면</b> 그 부분만 원래대로 돌아갑니다. 빠진 문단은 회색 표시를 두 번 누르면 되살아납니다. 실수했으면 <b>Ctrl+Z</b>.</span>",
+  "gmark": "지침 고침", "gopen": "지침 고치기", "close": "닫기",
+  "sdlg.note": "아래 지침대로 고쳐 달라고 보냅니다. 고친 결과는 <b>고침 본문</b>으로 돌아옵니다. <b>원본은 건드리지 않습니다.</b><br>비트는 먼저 패널의 <b>문체 수정 선택</b>으로 고르고, 여기서 타입을 골라 한꺼번에 겁니다.<br>타입 정의와 아래 문체 포인트는 <b>지침 고치기</b>로 고칠 수 있습니다.",
+  "type": "타입", "sone": "선택한 비트만", "sall": "이 화 전체",
+  "g.note": "고친 지침은 이 교정지에서 바로 쓰이고(문체 요청에 이 정의가 실려 나갑니다), <b>보내기</b>를 누르면 클로드가 문서에도 반영합니다. 위 번호를 눌러 다른 타입으로 옮겨 가며 고칠 수 있습니다.",
+  "g.typeA": "타입", "g.typeB": "정의 — 첫 줄은 「번호 · 이름. 설명」", "g.pts": "문체 포인트 전체 — 모든 문체 타입이 기준으로 삼습니다",
+  "greset": "처음대로", "gcancel": "취소", "gsave": "저장",
+  "b.note": "<b>빈 화</b>에 소설 본문을 <b>새로 써</b> 달라고 보냅니다. 이미 쓴 글을 고치는 기능이 아닙니다 — 그건 문체 수정 · 지침입니다.<br>보내면 클로드가 이 화를 비트로 나눠 쓰고, 교정지를 다시 올립니다.",
+  "b.memo": "줄거리 · 지침 — 무슨 일이 일어나는지, 어떻게 쓸지. 문체는 문체 수정 지침(문체 포인트)을 따릅니다",
+  "b.memo.ph": "예: 주인공이 이세계 마왕군 인사팀에 입사한다. 첫 면담 상대는 용사 파티의 스파이. 1인칭, 대사 위주, 끝은 반전으로.",
+  "b.n": "목표 글자수", "b.n.ph": "비우면 알아서", "b.k": "비트 수", "b.k.ph": "알아서",
+  "b.sub": "글자수는 대략 — 딱 맞추지 않습니다. 비트 수는 그대로 지킵니다.", "bx": "본문화 해제", "ball": "이 화에 걸기",
+  "dlg.h": "지침", "dcopy": "복사",
+  "p.note": "확정된 원고로 <b>읽기 전용 발행본</b>을 만들어 달라고 클로드에게 보냅니다. 발행본은 이 교정지와 따로 된 링크이고, 다시 발행해도 링크는 그대로입니다.<br>갈래 · 다음편 · 별첨은 들어가지 않습니다.",
+  "p.warn": "아직 확정하지 않은 고침이 있습니다. 발행본에는 <b>확정된 원고만</b> 들어갑니다.",
+  "p.from": "1화부터", "p.upto": "몇 화까지", "p.to": "까지", "p.hide": "발행한 화는 교정지에서 숨기기", "pgo": "발행 요청",
+  "p.hid": "숨긴 화", "p.hid.note": "꺼내면 교정지에 다시 나옵니다. 고쳐서 확정하면 발행본도 같은 링크로 같이 바뀝니다.",
+  "jserr": "교정지 스크립트 오류 — 화면이 덜 그려졌을 수 있어요. 이 글을 클로드에게 알려 주세요.", "jserr.line": " ({0}줄)",
+  "rv.chg": "두 번 누르면 원래대로", "rv.gap": "빠진 말: ", "rv.gone": "빠진 문단 · ", "rv.gone.t": "두 번 누르면 되살립니다",
+  "rv.ins": "두 번 누르면 이 문단을 뺍니다", "undo": "되돌린 것을 취소했습니다.", "img.none": "[삽화 없음: {0}]",
+  "pick.on": "골랐습니다 ({0}개). 머리의 문체 수정이나 본문화에서 거세요.", "pick.off": "고름을 풀었습니다.", "pick.offN": "고름을 풀었습니다 ({0}개 남음).",
+  "ep.n": "{0}화", "ep.after": "{0}화 이후", "tab.notes": "설정집", "tab.nextEp": "다음편", "tab.nextCh": "다음화",
+  "tab.big": " (큰그림)", "tab.hid": "숨김 {0}", "tab.hid.t": "숨긴 화 — 눌러서 꺼내기",
+  "empty": "아직 실린 화가 없다.", "notes.nosum": "설정집은 요약이 없다. 교정 보기에서 칸을 열어 고친다.",
+  "ask.sumAgain": "본문으로 요약 다시 만들기", "ask.sum": "본문으로 요약 만들기", "ask.body": "요약으로 본문 만들기",
+  "ask.sum.t": "보내면 본문을 읽고 요약을 만듭니다.", "ask.body.t": "보내면 요약을 읽고 본문 비트를 만듭니다.",
+  "sum.none": "이 화는 아직 요약이 없다.", "sum.nobody": " 본문도 없다.", "sum.tap": " 눌러서 적는다.",
+  "sum.memo": "지침 — 요약을 어떻게 고칠지", "sum.memo.ph": "예: 운 얘기를 앞으로 빼고, 마당 장면을 한 줄로 줄일 것.",
+  "sum.fix": "고친 요약 — 직접 쓸 때만", "sum.fix.ph": "비워 두면 지금 요약 그대로 갑니다.",
+  "sum.revert": "지금 요약으로 되돌리기", "sum.put": "지금 요약 넣기", "fix.clear": "고침 지우기",
+  "sum.arm": "한 번 더 — 덮어씁니다", "sum.put.t": "지금 요약을 넣었습니다.",
+  "nobody": "이 화는 아직 본문이 없다.", "nobody.sum": " 줄거리는 요약 탭에 있다.",
+  "bon.set": "본문화를 걸었다", "bon.k": " · 비트 {0}개", "bon.n": " · 약 {0}자", "bon.tail": " — 보내면 클로드가 써서 다시 올린다.",
+  "bon.edit": "본문화 고치기", "bon.new": "본문화 — 새로 쓰기", "mkb.cancel": "요청 취소 — 본문 만들기",
+  "gut.t": "눌러서 고침 칸 열기", "alt.prev": "앞 판본 대응 비트", "alt.next": "다음 판본 대응 비트", "chars": "{0}자",
+  "done.t": "완성으로 표시하면 이 화 전체 문체 수정에서 빠진다", "done": "완성", "ttl.edit": "제목 수정", "alt.view": " — 보기만",
+  "fixin": "이 비트 본문 고치기", "peek": "고치기 전",
+  "rv.one": "그 부분만 원래대로 돌렸습니다.", "rv.all": "원문과 같아져 고침을 지웠습니다.", "rv.undo": " 취소는 Ctrl+Z",
+  "chip.note": "지침", "chip.fix": "고침", "chip.styl": "문체 {0}", "chip.pick": "선택", "chip.cut": "삭제",
+  "chip.sugq": "제안 요청", "chip.sug": "제안 {0}", "chip.sent": "보냄",
+  "done.on": "완성으로 표시했습니다. 이 화 전체 문체 수정에서 빠집니다.", "done.off": "완성 표시를 풀었습니다.", "ttl.aria": "비트 제목",
+  "sug.l": "수정 제안 — 넘겨 보고 하나를 고른다", "sug.again": "다시 넣기", "sug.use": "이 안으로",
+  "memo": "지침 — 어떻게 고칠지", "memo.ph": "예: 앞 세 줄이 늘어진다. 대사로 바꿀 것.",
+  "src.revert": "원본으로 되돌리기", "cut.undo": "삭제 취소", "cut.do": "이 비트 삭제",
+  "styl.off": "문체 {0} 해제", "styl.picked": "✓ 문체 선택됨", "styl.pick": "문체 수정 선택",
+  "sugq.on": "✓ 제안 요청됨", "sugq": "수정 제안 요청", "src.arm": "한 번 더 — 고친 것을 버립니다", "src.done": "원본으로 되돌렸습니다.",
+  "sug.put": "{0}안을 고친 본문에 넣었습니다. 손본 뒤 보내면 확정입니다.",
+  "sugq.t": "보내면 이 칸에 A·B·C 세 안이 옵니다. 지침에 방향을 적으면 그쪽으로 뽑습니다.",
+  "stat.sum": " · 요약 {0}자", "stat.req": "요청", "stat.edit": " · 지침 {0} · 삭제 {1} · ",
+  "copy.none": "표시한 비트가 없습니다. 본문 전체는 「전문 복사」로 가져갑니다.", "copied": "복사했습니다.",
+  "rcopy.none": "복사할 본문이 없습니다.", "rcopy.done": "{0} 전문을 복사했습니다. {1}자",
+  "send.on": "저장하고 콘솔로 알림을 보냅니다", "send.offt": "저장만 됩니다. 콘솔에 명령을 쳐 주세요",
+  "send.none": "표시한 비트가 없습니다.", "sending": "보내는 중", "send.off": "보내기 불가",
+  "sent.auto": "자동으로 저장했습니다.", "sent.ping": "보냈습니다. 콘솔로 알림이 갔습니다.",
+  "sent.consent": "저장했습니다. 댓글 허락을 하신 뒤 다시 누르면 콘솔로 갑니다.", "sent.save": "저장했습니다. 콘솔에 명령을 쳐 주세요.",
+  "fail.pinged": "알림은 갔지만 저장에 실패했습니다. ", "fail.conflict": "다른 곳에서 먼저 저장됐습니다. 새로고침 후 다시.",
+  "fail.other": "보내지 못했습니다. ({0})", "unknown": "알 수 없음",
+  "hid.out": "꺼내기", "typed.out": "{0}화 꺼내기", "typed.pub": "{0}화까지 발행", "typed.keep": " (숨기지 말고)",
+  "consent": "댓글 허락을 하신 뒤 다시 누르면 콘솔로 갑니다.", "typed": "콘솔에 「{0}」 이라고 쳐 주세요.",
+  "g.filled": "처음 지침을 채웠습니다. 저장해야 바뀝니다.", "g.saved": "문체 지침을 고쳤습니다. 보내기를 누르면 문서에도 반영됩니다.",
+  "g.back": "처음 지침으로 돌아갔습니다.",
+  "t6.head": "이 화 검사 · 번역투 {0} · 쇠맛 {1}", "t6.frag": "조각문 {0}%", "t6.over": " (경고선 {0}% 넘음)",
+  "t6.comma": " · 쉼표 문장 {0}%", "t6.over2": " (경고선 넘음)", "t6.sd": " · 문장 길이 편차 {0}", "t6.cell": "{0}칸 · ",
+  "ask.alldone": "전부 완성 표시라 걸 비트가 없습니다. 고칠 비트는 패널에서 직접 고르세요.",
+  "ask.nopick": "고른 비트가 없습니다. 비트 패널의 문체 수정 선택으로 고르세요.",
+  "ask.set": "{0}개 비트에 문체 {1} 을 걸었습니다.", "ask.skip": " 완성 {0}개는 뺐습니다.", "press.send": " 보내기를 누르세요.",
+  "bon.hasbody": "본문화는 빈 화에 새로 쓰는 기능입니다. 이 화는 이미 본문이 있어요 — 고치려면 지침 · 문체 수정을 쓰세요. 새 화는 클로드에게 만들어 달라고 하세요.",
+  "bon.nomemo": "줄거리 · 지침을 적어 주세요. 빈 화라 무엇을 쓸지 알 길이 이것뿐입니다.",
+  "bon.done": "본문화를 걸었습니다", "bon.press": ". 보내기를 누르세요.", "bon.off": "본문화를 풀었습니다.",
+  "upd.arm": "한 번 더 — 표시가 지워집니다", "upd.done": "표시를 지웠습니다.",
+  "kind.t": "{0}을(를) {1}(으)로 다룹니다.", "kind.big.t": " 설계·시놉시스로 고칩니다.", "kind.body.t": " 원고 문장으로 고칩니다.",
+  "sug.nobeats": "이 화는 비트가 없습니다.", "sug.off": "수정 제안 요청을 풀었습니다.",
+  "sug.marked": "표시한 {0}칸에 수정 제안을 걸었습니다. 보내면 칸마다 A·B·C가 옵니다.",
+  "sug.all": "이 화 전체 {0}칸에 수정 제안을 걸었습니다. 보내면 칸마다 A·B·C가 옵니다.",
+  "carried": "새 판입니다. 보내지 않았던 표시 {0}칸은 본문이 그대로라 살렸습니다.",
+  "sub.one": "판본 {0} · {1}화", "sub.range": "판본 {0} · {1}–{2}화",
+  "cmd.확정": "확정", "cmd.수정": "수정", "cmd.제안": "제안", "cmd.점검": "점검", "cmd.평가": "평가", "cmd.지침": "지침", "cmd.롤백": "롤백", "cmd.발행": "발행",
+  "lv.묘사 깎기": "묘사 깎기", "lv.보여주기": "보여주기", "lv.살 붙이기": "살 붙이기", "lv.새로 쓰기": "새로 쓰기", "lv.늘리기": "늘리기", "lv.티 빼기": "티 빼기"
+},
+en: {
+  "lang.aria": "Language", "mode.aria": "View", "mode.edit": "Edit", "mode.read": "Read", "mode.sum": "Summary",
+  "kind.title": "Treat this episode as a big picture (plan · synopsis) or as text (manuscript)", "kind.big": "Big picture", "kind.body": "Text",
+  "rcopy": "Copy all", "copy": "Copy notes", "styl": "Style", "bon": "Write", "upd": "Clear marks", "sug": "Suggest",
+  "pub": "Publish", "pub.title": "Ask Claude to build a read-only edition from the accepted draft", "cmd.aria": "Command to send with it",
+  "send": "Send to Claude", "fold": "Collapse header", "unfold": "Expand header",
+  "lede": "Tap a beat title to open its note box. Put the direction of a change in <b>Note</b>, or your own sentences in <b>Edited text</b>. For a small fix, use <b>Insert original</b> to pull in the text and edit on top of it. Mark a beat you want dropped entirely with <b>Delete</b>.<br><br><b>Copy all</b> copies the whole text of the open episode, with one blank line between paragraphs. Edited text is used where there is some, and beats marked Delete are left out.<br><br><b>Send to Claude</b> saves what you wrote and notifies Claude in the console right away — no need to type anything there. Write a <b>command</b> in the box next to it (Accept, Revise, 'merge 3 and 4', …) and it goes along; empty means 'Revise', or 'Accept' when there is edited text. If you leave this page without sending, it only saves automatically — then type the command in the console.<br>If the <b>version stamp</b> in the header differs from the latest one you got, this page is an old version. <b>Reopen the link</b> to get the latest.<span class=\"pc-only\"><br><br>On a PC, <b>double-click a red part</b> of edited text to revert just that part. Double-click the grey marker to bring back a removed paragraph. Made a mistake? <b>Ctrl+Z</b>.</span>",
+  "gmark": "Guide edited", "gopen": "Edit guide", "close": "Close",
+  "sdlg.note": "Asks Claude to revise by the guide below. The result comes back as <b>edited text</b>. <b>The original is not touched.</b><br>First pick beats with <b>Select for style</b> in each beat's panel, then choose a type here and apply it to all of them at once.<br>Type definitions and the style points below can be changed with <b>Edit guide</b>.",
+  "type": "Type", "sone": "Selected beats only", "sall": "Whole episode",
+  "g.note": "An edited guide is used on this proof sheet right away (style requests carry this definition), and when you press <b>Send</b> Claude also writes it into the documents. Tap a number above to move to another type while editing.",
+  "g.typeA": "Type", "g.typeB": "definition — first line is “number · name. description”", "g.pts": "All style points — every style type follows these",
+  "greset": "Reset to original", "gcancel": "Cancel", "gsave": "Save",
+  "b.note": "Asks Claude to <b>write new</b> prose for an <b>empty episode</b>. This does not revise text you already have — for that use Style · Note.<br>After you send, Claude writes this episode split into beats and reposts the proof sheet.",
+  "b.memo": "Plot · notes — what happens and how to write it. The style follows the style guide (style points)",
+  "b.memo.ph": "e.g. The hero joins the Demon Lord's HR team in another world. The first interviewee is a spy from the hero's party. First person, mostly dialogue, a twist at the end.",
+  "b.n": "Target length", "b.n.ph": "Empty: Claude decides", "b.k": "Beats", "b.k.ph": "Any",
+  "b.sub": "Length is approximate — not matched exactly. The number of beats is kept as given.", "bx": "Remove Write request", "ball": "Apply to this episode",
+  "dlg.h": "Notes", "dcopy": "Copy",
+  "p.note": "Asks Claude to build a <b>read-only edition</b> from the accepted draft. The edition has its own link, separate from this proof sheet, and the link stays the same when you publish again.<br>Branches · next-episode drafts · appendices are not included.",
+  "p.warn": "Some edits are not accepted yet. The edition contains <b>only the accepted draft</b>.",
+  "p.from": "From episode 1 to", "p.upto": "Up to which episode", "p.to": "(inclusive)", "p.hide": "Hide published episodes on the proof sheet", "pgo": "Request publish",
+  "p.hid": "Hidden episodes", "p.hid.note": "Bringing one back shows it on the proof sheet again. If you edit and accept it, the edition updates at the same link.",
+  "jserr": "Proof sheet script error — the page may be partly drawn. Please tell Claude this message.", "jserr.line": " (line {0})",
+  "rv.chg": "Double-click to revert", "rv.gap": "Removed: ", "rv.gone": "Removed paragraph · ", "rv.gone.t": "Double-click to bring it back",
+  "rv.ins": "Double-click to remove this paragraph", "undo": "Undid the revert.", "img.none": "[Missing illustration: {0}]",
+  "pick.on": "Selected ({0}). Apply it from Style or Write in the header.", "pick.off": "Unselected.", "pick.offN": "Unselected ({0} left).",
+  "ep.n": "Ep. {0}", "ep.after": "Ep. {0}+", "tab.notes": "Setting notes", "tab.nextEp": "Next", "tab.nextCh": "Next ep.",
+  "tab.big": " (big picture)", "tab.hid": "Hidden {0}", "tab.hid.t": "Hidden episodes — tap to bring back",
+  "empty": "No episodes yet.", "notes.nosum": "Setting notes have no summary. Open the boxes in Edit view to change them.",
+  "ask.sumAgain": "Remake summary from text", "ask.sum": "Make summary from text", "ask.body": "Make text from summary",
+  "ask.sum.t": "When sent, Claude reads the text and makes a summary.", "ask.body.t": "When sent, Claude reads the summary and makes text beats.",
+  "sum.none": "This episode has no summary yet.", "sum.nobody": " No text either.", "sum.tap": " Tap to write one.",
+  "sum.memo": "Note — how to change the summary", "sum.memo.ph": "e.g. Move the luck talk earlier and cut the yard scene to one line.",
+  "sum.fix": "Edited summary — only if you write it yourself", "sum.fix.ph": "Leave empty to keep the current summary.",
+  "sum.revert": "Revert to current summary", "sum.put": "Insert current summary", "fix.clear": "Clear edit",
+  "sum.arm": "Once more — this overwrites", "sum.put.t": "Inserted the current summary.",
+  "nobody": "This episode has no text yet.", "nobody.sum": " The plot is in the Summary tab.",
+  "bon.set": "Write requested", "bon.k": " · {0} beats", "bon.n": " · about {0} chars", "bon.tail": " — when sent, Claude writes it and reposts.",
+  "bon.edit": "Edit Write request", "bon.new": "Write — new text", "mkb.cancel": "Cancel request — make text",
+  "gut.t": "Tap to open the edit box", "alt.prev": "Matching beat in previous version", "alt.next": "Matching beat in next version", "chars": "{0} chars",
+  "done.t": "Beats marked done are skipped by whole-episode style requests", "done": "Done", "ttl.edit": "Rename", "alt.view": " — view only",
+  "fixin": "Edit this beat's text", "peek": "Before edit",
+  "rv.one": "Reverted just that part.", "rv.all": "Same as the original now, so the edit was cleared.", "rv.undo": " Undo with Ctrl+Z",
+  "chip.note": "Note", "chip.fix": "Edited", "chip.styl": "Style {0}", "chip.pick": "Selected", "chip.cut": "Delete",
+  "chip.sugq": "Suggest requested", "chip.sug": "Suggest {0}", "chip.sent": "Sent",
+  "done.on": "Marked done. Whole-episode style requests will skip it.", "done.off": "Done mark removed.", "ttl.aria": "Beat title",
+  "sug.l": "Suggestions — flip through and pick one", "sug.again": "Insert again", "sug.use": "Use this one",
+  "memo": "Note — how to change it", "memo.ph": "e.g. The first three lines drag. Turn them into dialogue.",
+  "src.revert": "Revert to original", "cut.undo": "Undo delete", "cut.do": "Delete this beat",
+  "styl.off": "Remove style {0}", "styl.picked": "✓ Selected for style", "styl.pick": "Select for style",
+  "sugq.on": "✓ Suggestions requested", "sugq": "Request suggestions", "src.arm": "Once more — discards your edit", "src.done": "Reverted to the original.",
+  "sug.put": "Put option {0} into edited text. Tweak it and send to accept.",
+  "sugq.t": "When sent, this beat gets three options A·B·C. Write a direction in the note to steer them.",
+  "stat.sum": " · summary {0} chars", "stat.req": "request", "stat.edit": " · notes {0} · deleted {1} · ",
+  "copy.none": "No beats are marked. Use “Copy all” to take the whole text.", "copied": "Copied.",
+  "rcopy.none": "There is no text to copy.", "rcopy.done": "Copied all of {0}. {1} chars",
+  "send.on": "Saves and notifies the console", "send.offt": "Only saves. Type the command in the console",
+  "send.none": "No beats are marked.", "sending": "Sending", "send.off": "Cannot send",
+  "sent.auto": "Saved automatically.", "sent.ping": "Sent. The console was notified.",
+  "sent.consent": "Saved. Allow comments, then press again to notify the console.", "sent.save": "Saved. Type the command in the console.",
+  "fail.pinged": "The notification went out but saving failed. ", "fail.conflict": "Someone saved first elsewhere. Reload and try again.",
+  "fail.other": "Could not send. ({0})", "unknown": "unknown",
+  "hid.out": "Bring back", "typed.out": "Bring back episode {0}", "typed.pub": "Publish up to episode {0}", "typed.keep": " (don't hide)",
+  "consent": "Allow comments, then press again to notify the console.", "typed": "Type “{0}” in the console.",
+  "g.filled": "Filled in the original guide. Save to apply it.", "g.saved": "Style guide edited. Press Send to write it into the documents too.",
+  "g.back": "Back to the original guide.",
+  "t6.head": "Check for this episode · translationese {0} · AI tells {1}", "t6.frag": "fragments {0}%", "t6.over": " (over the {0}% line)",
+  "t6.comma": " · comma sentences {0}%", "t6.over2": " (over the line)", "t6.sd": " · sentence length spread {0}", "t6.cell": "beat {0} · ",
+  "ask.alldone": "All beats are marked done, so there is nothing to apply it to. Pick beats to change in their panels.",
+  "ask.nopick": "No beats selected. Select them with Select for style in each beat's panel.",
+  "ask.set": "Applied style {1} to {0} beats.", "ask.skip": " Skipped {0} done.", "press.send": " Press Send.",
+  "bon.hasbody": "Write is for writing an empty episode from scratch. This episode already has text — to change it, use Note · Style. For a new episode, ask Claude to create one.",
+  "bon.nomemo": "Please write the plot · notes. For an empty episode this is the only way to know what to write.",
+  "bon.done": "Write requested", "bon.press": ". Press Send.", "bon.off": "Write request removed.",
+  "upd.arm": "Once more — marks will be cleared", "upd.done": "Marks cleared.",
+  "kind.t": "Treating {0} as {1}.", "kind.big.t": " Edits go as plan · synopsis.", "kind.body.t": " Edits go as manuscript prose.",
+  "sug.nobeats": "This episode has no beats.", "sug.off": "Suggestion requests removed.",
+  "sug.marked": "Requested suggestions for {0} marked beats. When sent, each gets A·B·C.",
+  "sug.all": "Requested suggestions for all {0} beats of this episode. When sent, each gets A·B·C.",
+  "carried": "New version. Kept {0} unsent marks whose text did not change.",
+  "sub.one": "version {0} · ep. {1}", "sub.range": "version {0} · ep. {1}–{2}",
+  "cmd.확정": "Accept", "cmd.수정": "Revise", "cmd.제안": "Suggest", "cmd.점검": "Check", "cmd.평가": "Review", "cmd.지침": "Guide", "cmd.롤백": "Roll back", "cmd.발행": "Publish",
+  "lv.묘사 깎기": "Trim", "lv.보여주기": "Show", "lv.살 붙이기": "Flesh out", "lv.새로 쓰기": "Rewrite", "lv.늘리기": "Expand", "lv.티 빼기": "De-AI"
+},
+ja: {
+  "lang.aria": "言語", "mode.aria": "表示", "mode.edit": "校正", "mode.read": "読む", "mode.sum": "要約",
+  "kind.title": "この話を全体像(設計・あらすじ)として扱うか本文(原稿)として扱うか", "kind.big": "全体像", "kind.body": "本文",
+  "rcopy": "全文コピー", "copy": "指示をコピー", "styl": "文体修正", "bon": "本文化", "upd": "印を消す", "sug": "修正案",
+  "pub": "発行", "pub.title": "確定した原稿から読む用の発行版を作ってもらいます", "cmd.aria": "送るときに付けるコマンド",
+  "send": "Claudeに送る", "fold": "ヘッダーをたたむ", "unfold": "ヘッダーを広げる",
+  "lede": "ビートの見出しを押すと指示欄が開きます。<b>指示</b>には直す方向を、<b>直した本文</b>には自分で書いた文を入れます。一、二行だけ直すときは<b>原文を入れる</b>で本文を取り込み、その上で直してください。丸ごと削るビートは<b>削除</b>で印を付けます。<br><br><b>全文コピー</b>は今開いている話の本文全体を、段落の間に空行一つでコピーします。直した本文があればそちらが使われ、削除の印を付けたビートは抜けた状態で出ます。<br><br><b>Claudeに送る</b>を押すと書いた内容が保存され、コンソールのClaudeにすぐ通知が届きます。コンソールで別に入力する必要はありません。横の欄に<b>コマンド</b>(確定・修正・「3と4を合体」など)を書くと一緒に送られ、空なら「修正」です。直した本文があれば「確定」になります。送り忘れてこの画面を離れると保存だけ自動で行われるので、その場合はコンソールでコマンドを入力してください。<br>ヘッダーの<b>版スタンプ</b>が最近受け取ったものと違えば、この画面は古い版です。<b>リンクを開き直す</b>と最新になります。<span class=\"pc-only\"><br><br>PCでは直した本文の<b>赤い部分をダブルクリック</b>すると、その部分だけ元に戻ります。抜けた段落は灰色の表示をダブルクリックすると戻ります。間違えたら<b>Ctrl+Z</b>。</span>",
+  "gmark": "指示修正済み", "gopen": "指示を直す", "close": "閉じる",
+  "sdlg.note": "下の指示どおりに直すよう送ります。結果は<b>直した本文</b>として戻ってきます。<b>原文には手を付けません。</b><br>まず各ビートのパネルの<b>文体修正に選ぶ</b>でビートを選び、ここでタイプを選んでまとめて掛けます。<br>タイプの定義と下の文体ポイントは<b>指示を直す</b>で変えられます。",
+  "type": "タイプ", "sone": "選んだビートだけ", "sall": "この話全体",
+  "g.note": "直した指示はこの校正紙ですぐ使われ(文体の依頼にこの定義が載ります)、<b>送る</b>を押すとClaudeが文書にも反映します。上の番号を押して別のタイプに移りながら直せます。",
+  "g.typeA": "タイプ", "g.typeB": "の定義 — 1行目は「番号 · 名前. 説明」", "g.pts": "文体ポイント全体 — すべての文体タイプの基準です",
+  "greset": "元に戻す", "gcancel": "キャンセル", "gsave": "保存",
+  "b.note": "<b>空の話</b>に小説の本文を<b>新しく書く</b>よう送ります。すでに書いた文を直す機能ではありません — それは文体修正・指示です。<br>送るとClaudeがこの話をビートに分けて書き、校正紙を上げ直します。",
+  "b.memo": "あらすじ・指示 — 何が起きるか、どう書くか。文体は文体修正の指示(文体ポイント)に従います",
+  "b.memo.ph": "例: 主人公が異世界の魔王軍人事部に入社する。最初の面談相手は勇者パーティーのスパイ。一人称、会話中心、最後はどんでん返し。",
+  "b.n": "目標文字数", "b.n.ph": "空ならおまかせ", "b.k": "ビート数", "b.k.ph": "おまかせ",
+  "b.sub": "文字数はおおよそです — ぴったりには合わせません。ビート数はそのまま守ります。", "bx": "本文化を解除", "ball": "この話に掛ける",
+  "dlg.h": "指示", "dcopy": "コピー",
+  "p.note": "確定した原稿から<b>読むだけの発行版</b>を作るようClaudeに送ります。発行版はこの校正紙とは別のリンクで、発行し直してもリンクは変わりません。<br>分岐・次話・別添は入りません。",
+  "p.warn": "まだ確定していない修正があります。発行版には<b>確定した原稿だけ</b>が入ります。",
+  "p.from": "1話から", "p.upto": "何話まで", "p.to": "まで", "p.hide": "発行した話は校正紙で隠す", "pgo": "発行を依頼",
+  "p.hid": "隠した話", "p.hid.note": "戻すと校正紙にまた出ます。直して確定すると発行版も同じリンクで一緒に変わります。",
+  "jserr": "校正紙のスクリプトエラー — 画面が描き切れていないかもしれません。このメッセージをClaudeに伝えてください。", "jserr.line": " ({0}行)",
+  "rv.chg": "ダブルクリックで元に戻す", "rv.gap": "抜けた語: ", "rv.gone": "抜けた段落 · ", "rv.gone.t": "ダブルクリックで戻す",
+  "rv.ins": "ダブルクリックでこの段落を抜く", "undo": "元に戻したのを取り消しました。", "img.none": "[挿絵なし: {0}]",
+  "pick.on": "選びました({0}件)。ヘッダーの文体修正か本文化から掛けてください。", "pick.off": "選択を外しました。", "pick.offN": "選択を外しました(残り{0}件)。",
+  "ep.n": "{0}話", "ep.after": "{0}話以降", "tab.notes": "設定集", "tab.nextEp": "次話", "tab.nextCh": "次の話",
+  "tab.big": " (全体像)", "tab.hid": "隠し {0}", "tab.hid.t": "隠した話 — 押して戻す",
+  "empty": "まだ載っている話がありません。", "notes.nosum": "設定集には要約がありません。校正表示で欄を開いて直します。",
+  "ask.sumAgain": "本文から要約を作り直す", "ask.sum": "本文から要約を作る", "ask.body": "要約から本文を作る",
+  "ask.sum.t": "送ると本文を読んで要約を作ります。", "ask.body.t": "送ると要約を読んで本文のビートを作ります。",
+  "sum.none": "この話にはまだ要約がありません。", "sum.nobody": " 本文もありません。", "sum.tap": " 押して書きます。",
+  "sum.memo": "指示 — 要約をどう直すか", "sum.memo.ph": "例: 運の話を前に出し、庭の場面を一行に縮めること。",
+  "sum.fix": "直した要約 — 自分で書くときだけ", "sum.fix.ph": "空なら今の要約のままです。",
+  "sum.revert": "今の要約に戻す", "sum.put": "今の要約を入れる", "fix.clear": "修正を消す",
+  "sum.arm": "もう一度 — 上書きします", "sum.put.t": "今の要約を入れました。",
+  "nobody": "この話にはまだ本文がありません。", "nobody.sum": " あらすじは要約タブにあります。",
+  "bon.set": "本文化を掛けました", "bon.k": " · ビート{0}個", "bon.n": " · 約{0}字", "bon.tail": " — 送るとClaudeが書いて上げ直します。",
+  "bon.edit": "本文化を直す", "bon.new": "本文化 — 新しく書く", "mkb.cancel": "依頼を取り消す — 本文を作る",
+  "gut.t": "押して修正欄を開く", "alt.prev": "前の版の対応ビート", "alt.next": "次の版の対応ビート", "chars": "{0}字",
+  "done.t": "完成にすると、この話全体の文体修正から外れます", "done": "完成", "ttl.edit": "見出しを直す", "alt.view": " — 表示のみ",
+  "fixin": "このビートの本文を直す", "peek": "直す前",
+  "rv.one": "その部分だけ元に戻しました。", "rv.all": "原文と同じになったので修正を消しました。", "rv.undo": " 取り消しはCtrl+Z",
+  "chip.note": "指示", "chip.fix": "修正", "chip.styl": "文体 {0}", "chip.pick": "選択", "chip.cut": "削除",
+  "chip.sugq": "修正案を依頼", "chip.sug": "修正案 {0}", "chip.sent": "送信済み",
+  "done.on": "完成にしました。この話全体の文体修正から外れます。", "done.off": "完成の印を外しました。", "ttl.aria": "ビートの見出し",
+  "sug.l": "修正案 — めくって一つ選ぶ", "sug.again": "もう一度入れる", "sug.use": "この案にする",
+  "memo": "指示 — どう直すか", "memo.ph": "例: 最初の三行が間延びしている。会話に変えること。",
+  "src.revert": "原文に戻す", "cut.undo": "削除を取り消す", "cut.do": "このビートを削除",
+  "styl.off": "文体 {0} を解除", "styl.picked": "✓ 文体に選択済み", "styl.pick": "文体修正に選ぶ",
+  "sugq.on": "✓ 修正案を依頼済み", "sugq": "修正案を依頼", "src.arm": "もう一度 — 直したものを捨てます", "src.done": "原文に戻しました。",
+  "sug.put": "{0}案を直した本文に入れました。手を入れて送れば確定です。",
+  "sugq.t": "送るとこのビートにA・B・Cの三案が届きます。指示に方向を書けばその方向で出します。",
+  "stat.sum": " · 要約 {0}字", "stat.req": "依頼", "stat.edit": " · 指示 {0} · 削除 {1} · ",
+  "copy.none": "印を付けたビートがありません。本文全体は「全文コピー」で取れます。", "copied": "コピーしました。",
+  "rcopy.none": "コピーする本文がありません。", "rcopy.done": "{0}の全文をコピーしました。{1}字",
+  "send.on": "保存してコンソールに通知を送ります", "send.offt": "保存だけされます。コンソールでコマンドを入力してください",
+  "send.none": "印を付けたビートがありません。", "sending": "送信中", "send.off": "送信できません",
+  "sent.auto": "自動で保存しました。", "sent.ping": "送りました。コンソールに通知が届きました。",
+  "sent.consent": "保存しました。コメントを許可してからもう一度押すとコンソールに届きます。", "sent.save": "保存しました。コンソールでコマンドを入力してください。",
+  "fail.pinged": "通知は届きましたが保存に失敗しました。", "fail.conflict": "別の場所で先に保存されました。再読み込みしてもう一度。",
+  "fail.other": "送れませんでした。({0})", "unknown": "不明",
+  "hid.out": "戻す", "typed.out": "{0}話を戻して", "typed.pub": "{0}話まで発行", "typed.keep": "(隠さずに)",
+  "consent": "コメントを許可してからもう一度押すとコンソールに届きます。", "typed": "コンソールで「{0}」と入力してください。",
+  "g.filled": "最初の指示を入れました。保存すると変わります。", "g.saved": "文体の指示を直しました。送るを押すと文書にも反映されます。",
+  "g.back": "最初の指示に戻しました。",
+  "t6.head": "この話の検査 · 翻訳調 {0} · AI臭さ {1}", "t6.frag": "断片文 {0}%", "t6.over": " (警告線 {0}% 超え)",
+  "t6.comma": " · 読点の文 {0}%", "t6.over2": " (警告線超え)", "t6.sd": " · 文の長さのばらつき {0}", "t6.cell": "{0}番 · ",
+  "ask.alldone": "すべて完成の印なので掛けるビートがありません。直すビートはパネルで直接選んでください。",
+  "ask.nopick": "選んだビートがありません。ビートのパネルの「文体修正に選ぶ」で選んでください。",
+  "ask.set": "{0}個のビートに文体 {1} を掛けました。", "ask.skip": " 完成の{0}個は外しました。", "press.send": " 送るを押してください。",
+  "bon.hasbody": "本文化は空の話に新しく書く機能です。この話にはもう本文があります — 直すには指示・文体修正を使ってください。新しい話はClaudeに作ってもらってください。",
+  "bon.nomemo": "あらすじ・指示を書いてください。空の話なので、何を書くか知る手がかりはこれだけです。",
+  "bon.done": "本文化を掛けました", "bon.press": "。送るを押してください。", "bon.off": "本文化を解除しました。",
+  "upd.arm": "もう一度 — 印が消えます", "upd.done": "印を消しました。",
+  "kind.t": "{0}を{1}として扱います。", "kind.big.t": " 設計・あらすじとして直します。", "kind.body.t": " 原稿の文章として直します。",
+  "sug.nobeats": "この話にはビートがありません。", "sug.off": "修正案の依頼を外しました。",
+  "sug.marked": "印を付けた{0}個に修正案を依頼しました。送るとそれぞれにA・B・Cが届きます。",
+  "sug.all": "この話全体の{0}個に修正案を依頼しました。送るとそれぞれにA・B・Cが届きます。",
+  "carried": "新しい版です。送っていなかった印{0}個は本文が同じなので残しました。",
+  "sub.one": "版 {0} · {1}話", "sub.range": "版 {0} · {1}–{2}話",
+  "cmd.확정": "確定", "cmd.수정": "修正", "cmd.제안": "提案", "cmd.점검": "点検", "cmd.평가": "評価", "cmd.지침": "指示", "cmd.롤백": "ロールバック", "cmd.발행": "発行",
+  "lv.묘사 깎기": "描写を削る", "lv.보여주기": "見せる", "lv.살 붙이기": "肉付け", "lv.새로 쓰기": "書き直し", "lv.늘리기": "膨らませる", "lv.티 빼기": "AI臭さ抜き"
+},
+zh: {
+  "lang.aria": "语言", "mode.aria": "视图", "mode.edit": "校对", "mode.read": "阅读", "mode.sum": "摘要",
+  "kind.title": "把这一话当作大框架（设计·梗概）还是正文（原稿）处理", "kind.big": "大框架", "kind.body": "正文",
+  "rcopy": "复制全文", "copy": "复制指示", "styl": "文风修改", "bon": "生成正文", "upd": "清除标记", "sug": "修改建议",
+  "pub": "发布", "pub.title": "请 Claude 用已确定的原稿制作只读发布版", "cmd.aria": "发送时附带的命令",
+  "send": "发送给 Claude", "fold": "收起顶栏", "unfold": "展开顶栏",
+  "lede": "点击片段标题会打开指示栏。在<b>指示</b>里写修改方向，在<b>改后正文</b>里放你自己写的句子。只改一两行时，用<b>放入原文</b>把正文拉进来再在上面改。要整段删掉的片段，用<b>删除</b>标记。<br><br><b>复制全文</b>会复制当前这一话的全部正文，段落之间空一行。有改后正文的用改后的，标记删除的片段不包含在内。<br><br>点击<b>发送给 Claude</b>会保存所写内容，并立刻通知控制台里的 Claude，不必另外在控制台输入。在旁边的栏里写<b>命令</b>（确定·修改·“合并 3、4”等）会一起发送；留空就是“修改”，有改后正文时就是“确定”。忘记发送就离开此页面时只会自动保存，这时请在控制台输入命令。<br>如果顶栏的<b>版本戳</b>与最近收到的不同，说明此页面是旧版本。<b>重新打开链接</b>即可获取最新版。<span class=\"pc-only\"><br><br>在电脑上，<b>双击改后正文的红色部分</b>只会还原该部分。被删的段落双击灰色标记即可恢复。弄错了就按<b>Ctrl+Z</b>。</span>",
+  "gmark": "指示已改", "gopen": "修改指示", "close": "关闭",
+  "sdlg.note": "按下面的指示请求修改。结果会作为<b>改后正文</b>返回。<b>不会动原文。</b><br>先在各片段面板里用<b>选入文风修改</b>选好片段，再在这里选类型一次性应用。<br>类型定义和下面的文风要点可以用<b>修改指示</b>来改。",
+  "type": "类型", "sone": "只改选中的片段", "sall": "这一话全部",
+  "g.note": "改过的指示会立刻在这份校对稿里使用（文风请求会带上这个定义），点<b>发送</b>后 Claude 也会写进文档。点上面的编号可以切换到别的类型继续改。",
+  "g.typeA": "类型", "g.typeB": "的定义 — 第一行是“编号 · 名称. 说明”", "g.pts": "全部文风要点 — 所有文风类型都以此为准",
+  "greset": "恢复原样", "gcancel": "取消", "gsave": "保存",
+  "b.note": "请求为<b>空白的一话</b><b>新写</b>小说正文。这不是修改已有文字的功能 — 那是文风修改·指示。<br>发送后 Claude 会把这一话分成片段写好，并重新上传校对稿。",
+  "b.memo": "情节·指示 — 发生什么、怎么写。文风遵循文风修改的指示（文风要点）",
+  "b.memo.ph": "例：主角进入异世界魔王军人事部工作。第一位面谈对象是勇者小队的间谍。第一人称，以对话为主，结尾反转。",
+  "b.n": "目标字数", "b.n.ph": "留空则自动", "b.k": "片段数", "b.k.ph": "自动",
+  "b.sub": "字数只是大概 — 不会精确对齐。片段数会照样遵守。", "bx": "取消生成正文", "ball": "应用到这一话",
+  "dlg.h": "指示", "dcopy": "复制",
+  "p.note": "请 Claude 用已确定的原稿制作<b>只读发布版</b>。发布版是与这份校对稿分开的链接，重新发布链接也不变。<br>分支·下一话草稿·附录不包含在内。",
+  "p.warn": "还有尚未确定的修改。发布版里<b>只有已确定的原稿</b>。",
+  "p.from": "从第 1 话到", "p.upto": "到第几话", "p.to": "为止", "p.hide": "在校对稿中隐藏已发布的话", "pgo": "请求发布",
+  "p.hid": "隐藏的话", "p.hid.note": "取出后会重新出现在校对稿中。修改并确定后，发布版也会在同一链接一起更新。",
+  "jserr": "校对稿脚本错误 — 页面可能没有画完整。请把这段文字告诉 Claude。", "jserr.line": "（第 {0} 行）",
+  "rv.chg": "双击还原", "rv.gap": "删掉的词：", "rv.gone": "删掉的段落 · ", "rv.gone.t": "双击恢复",
+  "rv.ins": "双击删去这一段", "undo": "已撤销还原。", "img.none": "[缺少插图：{0}]",
+  "pick.on": "已选择（{0} 个）。请在顶栏的文风修改或生成正文里应用。", "pick.off": "已取消选择。", "pick.offN": "已取消选择（剩 {0} 个）。",
+  "ep.n": "第{0}话", "ep.after": "第{0}话以后", "tab.notes": "设定集", "tab.nextEp": "下一篇", "tab.nextCh": "下一话",
+  "tab.big": "（大框架）", "tab.hid": "隐藏 {0}", "tab.hid.t": "隐藏的话 — 点击取出",
+  "empty": "还没有载入任何一话。", "notes.nosum": "设定集没有摘要。请在校对视图里打开栏目修改。",
+  "ask.sumAgain": "用正文重新生成摘要", "ask.sum": "用正文生成摘要", "ask.body": "用摘要生成正文",
+  "ask.sum.t": "发送后会读正文并生成摘要。", "ask.body.t": "发送后会读摘要并生成正文片段。",
+  "sum.none": "这一话还没有摘要。", "sum.nobody": "也没有正文。", "sum.tap": "点击来写。",
+  "sum.memo": "指示 — 摘要要怎么改", "sum.memo.ph": "例：把运气的话题提前，院子那场缩成一行。",
+  "sum.fix": "改后摘要 — 仅在自己写时", "sum.fix.ph": "留空则保持当前摘要。",
+  "sum.revert": "恢复为当前摘要", "sum.put": "放入当前摘要", "fix.clear": "清除修改",
+  "sum.arm": "再点一次 — 将覆盖", "sum.put.t": "已放入当前摘要。",
+  "nobody": "这一话还没有正文。", "nobody.sum": "情节在摘要标签里。",
+  "bon.set": "已请求生成正文", "bon.k": " · 片段 {0} 个", "bon.n": " · 约 {0} 字", "bon.tail": " — 发送后 Claude 会写好并重新上传。",
+  "bon.edit": "修改生成正文请求", "bon.new": "生成正文 — 新写", "mkb.cancel": "取消请求 — 生成正文",
+  "gut.t": "点击打开修改栏", "alt.prev": "上一版本的对应片段", "alt.next": "下一版本的对应片段", "chars": "{0}字",
+  "done.t": "标记为完成后，会被排除在整话文风修改之外", "done": "完成", "ttl.edit": "改标题", "alt.view": " — 仅查看",
+  "fixin": "修改这个片段的正文", "peek": "修改前",
+  "rv.one": "只还原了那一部分。", "rv.all": "已与原文相同，修改已清除。", "rv.undo": " 撤销请按 Ctrl+Z",
+  "chip.note": "指示", "chip.fix": "已改", "chip.styl": "文风 {0}", "chip.pick": "已选", "chip.cut": "删除",
+  "chip.sugq": "已请求建议", "chip.sug": "建议 {0}", "chip.sent": "已发送",
+  "done.on": "已标记为完成。整话文风修改会跳过它。", "done.off": "已取消完成标记。", "ttl.aria": "片段标题",
+  "sug.l": "修改建议 — 翻看并选一个", "sug.again": "重新放入", "sug.use": "用这个方案",
+  "memo": "指示 — 要怎么改", "memo.ph": "例：开头三行拖沓。改成对话。",
+  "src.revert": "恢复原文", "cut.undo": "取消删除", "cut.do": "删除这个片段",
+  "styl.off": "取消文风 {0}", "styl.picked": "✓ 已选入文风修改", "styl.pick": "选入文风修改",
+  "sugq.on": "✓ 已请求建议", "sugq": "请求修改建议", "src.arm": "再点一次 — 将丢弃修改", "src.done": "已恢复原文。",
+  "sug.put": "已把 {0} 方案放入改后正文。修改后发送即为确定。",
+  "sugq.t": "发送后这个片段会收到 A·B·C 三个方案。在指示里写方向，就会朝那个方向生成。",
+  "stat.sum": " · 摘要 {0}字", "stat.req": "请求", "stat.edit": " · 指示 {0} · 删除 {1} · ",
+  "copy.none": "没有标记的片段。全部正文请用“复制全文”获取。", "copied": "已复制。",
+  "rcopy.none": "没有可复制的正文。", "rcopy.done": "已复制{0}全文。{1}字",
+  "send.on": "保存并通知控制台", "send.offt": "只会保存。请在控制台输入命令",
+  "send.none": "没有标记的片段。", "sending": "发送中", "send.off": "无法发送",
+  "sent.auto": "已自动保存。", "sent.ping": "已发送。已通知控制台。",
+  "sent.consent": "已保存。允许评论后再点一次即可通知控制台。", "sent.save": "已保存。请在控制台输入命令。",
+  "fail.pinged": "通知已发出，但保存失败。", "fail.conflict": "别处已先保存。请刷新后重试。",
+  "fail.other": "发送失败。（{0}）", "unknown": "未知",
+  "hid.out": "取出", "typed.out": "取出第{0}话", "typed.pub": "发布到第{0}话", "typed.keep": "（不要隐藏）",
+  "consent": "允许评论后再点一次即可通知控制台。", "typed": "请在控制台输入“{0}”。",
+  "g.filled": "已填入原始指示。保存后才会生效。", "g.saved": "已修改文风指示。点发送后也会写进文档。",
+  "g.back": "已恢复为原始指示。",
+  "t6.head": "本话检查 · 翻译腔 {0} · AI 味 {1}", "t6.frag": "碎句 {0}%", "t6.over": "（超过 {0}% 警戒线）",
+  "t6.comma": " · 逗号句 {0}%", "t6.over2": "（超过警戒线）", "t6.sd": " · 句长偏差 {0}", "t6.cell": "第 {0} 段 · ",
+  "ask.alldone": "全部已标记完成，没有可应用的片段。要改的片段请在面板里直接选择。",
+  "ask.nopick": "没有选中的片段。请在片段面板里用“选入文风修改”选择。",
+  "ask.set": "已对 {0} 个片段应用文风 {1}。", "ask.skip": " 跳过了 {0} 个已完成的。", "press.send": " 请点发送。",
+  "bon.hasbody": "生成正文是为空白的一话新写正文的功能。这一话已经有正文了 — 要修改请用指示·文风修改。新的一话请让 Claude 创建。",
+  "bon.nomemo": "请写下情节·指示。这是空白的一话，这是知道要写什么的唯一途径。",
+  "bon.done": "已请求生成正文", "bon.press": "。请点发送。", "bon.off": "已取消生成正文。",
+  "upd.arm": "再点一次 — 标记将被清除", "upd.done": "已清除标记。",
+  "kind.t": "将{0}作为{1}处理。", "kind.big.t": " 按设计·梗概修改。", "kind.body.t": " 按原稿文句修改。",
+  "sug.nobeats": "这一话没有片段。", "sug.off": "已取消修改建议请求。",
+  "sug.marked": "已为标记的 {0} 个片段请求修改建议。发送后每个都会收到 A·B·C。",
+  "sug.all": "已为这一话全部 {0} 个片段请求修改建议。发送后每个都会收到 A·B·C。",
+  "carried": "这是新版本。未发送的 {0} 个标记因正文未变而保留。",
+  "sub.one": "版本 {0} · 第{1}话", "sub.range": "版本 {0} · 第{1}–{2}话",
+  "cmd.확정": "确定", "cmd.수정": "修改", "cmd.제안": "建议", "cmd.점검": "检查", "cmd.평가": "评价", "cmd.지침": "指示", "cmd.롤백": "回滚", "cmd.발행": "发布",
+  "lv.묘사 깎기": "删减描写", "lv.보여주기": "展示", "lv.살 붙이기": "充实", "lv.새로 쓰기": "重写", "lv.늘리기": "扩写", "lv.티 빼기": "去 AI 味"
+}
+};
+const LANGS = ["ko", "en", "ja", "zh"], LKEY = "slop-lang";
+const langOf = s => { s = String(s || "").toLowerCase(); return s.indexOf("ko") === 0 ? "ko" : s.indexOf("ja") === 0 ? "ja" : s.indexOf("zh") === 0 ? "zh" : "en"; };
+let LANG = (() => {
+  try { const v = localStorage.getItem(LKEY); if (LANGS.indexOf(v) >= 0) return v; } catch (e) {}
+  try { return langOf((navigator.languages && navigator.languages[0]) || navigator.language); } catch (e) { return "ko"; }
+})();
+// t("키", 값0, 값1 …) — {0} {1} 자리에 값을 넣는다. 없는 말은 한국어, 그것도 없으면 키 그대로.
+function t(k){
+  const d = I18N[LANG] || I18N.ko;
+  let s = d[k];
+  if (s == null) s = I18N.ko[k];
+  if (s == null) return String(k);
+  const a = arguments;
+  return s.replace(/\{(\d)\}/g, (m, i) => a[+i + 1] == null ? "" : String(a[+i + 1]));
+}
+// 마크업 글 — data-i18n(글) · data-i18n-html(사전의 마크업) · data-i18n-title · data-i18n-ph(placeholder) · data-i18n-aria
+function applyStatic(){
+  const each = (at, fn) => Array.prototype.forEach.call(document.querySelectorAll("[" + at + "]"), el => fn(el, t(el.getAttribute(at))));
+  each("data-i18n", (el, s) => { el.textContent = s; });
+  each("data-i18n-html", (el, s) => { el.innerHTML = s; });
+  each("data-i18n-title", (el, s) => { el.title = s; });
+  each("data-i18n-ph", (el, s) => { el.placeholder = s; });
+  each("data-i18n-aria", (el, s) => { el.setAttribute("aria-label", s); });
+  try { document.documentElement.lang = LANG === "zh" ? "zh-CN" : LANG; } catch (e) {}
+  paintSub();
+}
+// 머리의 판본 도장 줄 — 생성기가 만든 기본 꼴(「판본 abc123 · 1–3화」)일 때만 옮긴다. --sub 로 준 글은 그대로.
+const SUB0 = (() => { try { return String(document.getElementById("stampsub").textContent || ""); } catch (e) { return ""; } })();
+function paintSub(){
+  try {
+    const m = /^판본 ([0-9a-f]{6}) · (\d+)(?:–(\d+))?화$/.exec(SUB0);
+    if (m) document.getElementById("stampsub").textContent = m[3] ? t("sub.range", m[1], m[2], m[3]) : t("sub.one", m[1], m[2]);
+  } catch (e) {}
+}
+applyStatic();
+// 화 탭 이름(생성기가 한국어로 만든 것) 가운데 틀에 박힌 꼴만 옮긴다. 별첨 이름 같은 원고 글은 그대로.
+function tabName(s){
+  let m;
+  if ((m = /^(\d+(?:-\d+)?)화$/.exec(s))) return t("ep.n", m[1]);
+  if ((m = /^(\d+(?:-\d+)?)화 이후$/.exec(s))) return t("ep.after", m[1]);
+  if (s === "설정집") return t("tab.notes");
+  if ((m = /^\((다음편|다음화)(.*)\)$/.exec(s))) return "(" + t(m[1] === "다음편" ? "tab.nextEp" : "tab.nextCh") + m[2] + ")";
+  return s;
+}
+// 명령 칸 — 보이는 말은 그 언어로, **보내는 말은 늘 한국어 정본**(작성 양식의 명령)이다.
+const CMD_OPTS = ["확정", "수정", "제안", "점검", "평가"];
+const CMD_SYN = { "수정": ["revise", "修正", "修改"], "확정": ["accept", "確定", "确定"], "제안": ["suggest", "提案", "建议"],
+  "롤백": ["roll back", "rollback", "ロールバック", "回滚"], "지침": ["guide", "note", "指示", "指南"],
+  "발행": ["publish", "発行", "发布"], "점검": ["check", "点検", "检查"], "평가": ["review", "評価", "评价"] };
+const cmdLabel = c => t("cmd." + c);
+function canonCmd(v){
+  const raw = String(v || "").trim(), k = raw.toLowerCase().replace(/[\s_-]+/g, " ");
+  for (const c of Object.keys(CMD_SYN)) {
+    if (k === c || CMD_SYN[c].indexOf(k) >= 0 || CMD_SYN[c].indexOf(k.replace(/ /g, "")) >= 0) return c;
+    if (LANGS.some(l => String(I18N[l]["cmd." + c] || "").toLowerCase() === k)) return c;
+  }
+  return raw;
+}
+// 문체 타입 단추 이름 — 틀의 기본 이름만 옮긴다. 정의 글과 사람이 고친 이름은 그대로.
+const LV_KO = ["묘사 깎기", "보여주기", "살 붙이기", "새로 쓰기", "늘리기", "티 빼기"];
+const lvLabel = n => LV_KO.indexOf(n) >= 0 ? t("lv." + n) : n;
 const TEMPLATE = "__TPL__";
 const EPS = %EPS%;
 // 교정지에서 숨긴 본편 [{num, title}] — 발행 창의 「숨긴 화」 · 「몇 화까지」 (2026-12-03)
@@ -645,7 +1059,7 @@ const para = q => {
   if (!m) return "<p>" + esc(q) + "</p>";
   const src = IMGS[m[2]];
   return src ? '<figure class="ill"><img src="' + src + '" alt="' + esc(m[1]) + '"><figcaption>' + esc(m[1]) + "</figcaption></figure>"
-             : '<p class="chg-all">[삽화 없음: ' + esc(m[2]) + "]</p>";
+             : '<p class="chg-all">' + esc(t("img.none", m[2])) + "</p>";
 };
 function diffBody(wasPs, nowPs, side){
   const P = h => "<p>" + h + "</p>", BR = '<p class="br">* * *</p>';
@@ -699,8 +1113,8 @@ function revPara(was, now, j, units){
     const a = A.slice(h.a0, h.a1).join(""), b = B.slice(h.b0, h.b1).join("");
     units.push({ t: "chg", j: j, a: a, b0: h.b0, b1: h.b1 });
     const u = units.length - 1;
-    out += b ? '<span class="rv" data-u="' + u + '" title="두 번 누르면 원래대로">' + markChars(a, b, "new") + "</span>"
-             : '<span class="rv rv-gap" data-u="' + u + '" title="빠진 말: ' + esc(a).replace(/"/g, "&quot;") + '">[−]</span>';
+    out += b ? '<span class="rv" data-u="' + u + '" title="' + t("rv.chg") + '">' + markChars(a, b, "new") + "</span>"
+             : '<span class="rv rv-gap" data-u="' + u + '" title="' + t("rv.gap") + esc(a).replace(/"/g, "&quot;") + '">[−]</span>';
     at = h.b1;
   });
   return out + esc(B.slice(at).join(""));
@@ -739,11 +1153,11 @@ function diffBodyRev(wasPs, nowPs){
         out.push(ins[y] === BREAK ? BR : P(revPara(dels[x], ins[y], insAt[y], units))); x++; y++;
       } else if (x < D && (y >= I || f[x][y] === f[x+1][y])) {
         units.push({ t: "del", at: y < I ? insAt[y] : tail, q: dels[x] });
-        out.push('<p class="rv rv-gone" data-u="' + (units.length - 1) + '" title="두 번 누르면 되살립니다">빠진 문단 · ' + gone(dels[x]) + "</p>");
+        out.push('<p class="rv rv-gone" data-u="' + (units.length - 1) + '" title="' + t("rv.gone.t") + '">' + t("rv.gone") + gone(dels[x]) + "</p>");
         x++;
       } else {
         units.push({ t: "ins", j: insAt[y] });
-        out.push('<p class="chg-all rv" data-u="' + (units.length - 1) + '" title="두 번 누르면 이 문단을 뺍니다">' +
+        out.push('<p class="chg-all rv" data-u="' + (units.length - 1) + '" title="' + t("rv.ins") + '">' +
                  esc(ins[y] === BREAK ? "* * *" : ins[y]) + "</p>");
         y++;
       }
@@ -766,7 +1180,7 @@ if (PC) document.addEventListener("keydown", e => {
   if (a && /^(TEXTAREA|INPUT)$/.test(a.tagName)) return;
   e.preventDefault();
   const st = S(undoRev.id); st.fix = undoRev.fix; st.sent = undoRev.sent;
-  undoRev = null; save(); render(); toast("되돌린 것을 취소했습니다.");
+  undoRev = null; save(); render(); toast(t("undo"));
 });
 const ep = k => EPS.find(e => e.key === k);
 // 초고편집기 전용 — 비트마다 지금 몇 번째 대응 판본을 보는지. 0 이면 제 본문.
@@ -806,6 +1220,7 @@ const marked = id => { const s = STATE[id]; return id[0] !== "_" && s && (s.memo
 // 클로드가 받아서 KIND 에 옮겨 적으면 새 판에서는 e.kind 가 되고 칸은 사라진다.
 const KINDS = "%TITLE%" === "초고편집기";
 const kindId = e => "e" + e.key + "-kind";
+const kindLabel = k => k === "큰그림" ? t("kind.big") : k === "본문" ? t("kind.body") : k;
 const kindOf = e => (KINDS && e) ? ((STATE[kindId(e)] && STATE[kindId(e)].kind) || e.kind || "본문") : "";
 // 문체 수정 고르기. 고름은 **표시가 아니다** — 보내기에 실리지 않고, 창에서 번호를
 // 걸 때만 쓰인다. 그래서 marked 에 넣지 않는다.
@@ -813,12 +1228,11 @@ const pickCount = () => ep(cur).beats.filter(b => STATE[b.id] && STATE[b.id].pic
 function togglePick(s){
   s.pick = !s.pick;
   const n = pickCount();
-  toast(s.pick ? "골랐습니다 (" + n + "개). 머리의 문체 수정이나 본문화에서 거세요."
-               : "고름을 풀었습니다" + (n ? " (" + n + "개 남음)." : "."));
+  toast(s.pick ? t("pick.on", n) : n ? t("pick.offN", n) : t("pick.off"));
 }
 function paintPick(){
   const n = pickCount(), b1 = document.getElementById("sone");
-  b1.textContent = "선택한 비트만" + (n ? " · " + n : "");
+  b1.textContent = t("sone") + (n ? " · " + n : "");
   b1.disabled = !n;
 }
 
@@ -828,7 +1242,7 @@ function tabs(){
   EPS.forEach(e => {
     const b = document.createElement("button");
     const k = e.beats.filter(x => marked(x.id)).length;
-    b.textContent = e.tab + (kindOf(e) === "큰그림" ? " (큰그림)" : "") + (k ? " · " + k : "");
+    b.textContent = tabName(e.tab) + (kindOf(e) === "큰그림" ? t("tab.big") : "") + (k ? " · " + k : "");
     b.setAttribute("aria-current", e.key === cur);
     b.addEventListener("click", () => { cur = e.key; render(); window.scrollTo(0,0); });
     n.appendChild(b);
@@ -837,8 +1251,8 @@ function tabs(){
   if (HIDDEN.length) {
     const h = document.createElement("button");
     h.id = "nav-hid";
-    h.textContent = "숨김 " + HIDDEN.length;
-    h.title = "숨긴 화 — 눌러서 꺼내기";
+    h.textContent = t("tab.hid", HIDDEN.length);
+    h.title = t("tab.hid.t");
     h.addEventListener("click", () => openPub());
     n.appendChild(h);
   }
@@ -855,18 +1269,18 @@ const defCmd = () => !Object.keys(STATE).some(marked) && G() ? "지침"
   : Object.keys(STATE).some(k => marked(k) && (STATE[k].styl || STATE[k].bon)) ? "수정"   // 확정이 거절할 판이다
   : Object.keys(STATE).some(k => marked(k) && STATE[k].fix.trim()) ? "확정" : "수정";
 function render(){
-  { const c = document.getElementById("cmd"); if (c) c.placeholder = defCmd(); }
+  { const c = document.getElementById("cmd"); if (c) c.placeholder = cmdLabel(defCmd()); }
   tabs();
   const doc = document.getElementById("doc");
   doc.innerHTML = "";
   const E = ep(cur);
   // 실린 화가 없으면 빈 자리만 알린다 — 초고편집기를 비워 둘 때 (2026-10-24).
-  if (!E) { doc.innerHTML = '<p class="hollow">아직 실린 화가 없다.</p>'; return; }
+  if (!E) { doc.innerHTML = '<p class="hollow">' + t("empty") + '</p>'; return; }
   doc.classList.toggle("notes", !!E.notes);
 
   // 설정집은 요약이 없다. 요약 보기에서는 어디서 고치는지만 알려 준다.
   if (summing() && E.notes) {
-    doc.innerHTML = '<p class="hollow">설정집은 요약이 없다. 교정 보기에서 칸을 열어 고친다.</p>';
+    doc.innerHTML = '<p class="hollow">' + t("notes.nosum") + '</p>';
     paint();
     return;
   }
@@ -884,8 +1298,8 @@ function render(){
     const btn = (w, t) => '<button data-a="ask-' + w + '">' +
       (askOf(s) === w ? "\u2713 " : "") + t + '</button>';
     bar.innerHTML =
-      (E.beats.length ? btn("sum", ps0.length ? "본문으로 요약 다시 만들기" : "본문으로 요약 만들기") : "") +
-      (ps0.length ? btn("body", "요약으로 본문 만들기") : "");
+      (E.beats.length ? btn("sum", ps0.length ? t("ask.sumAgain") : t("ask.sum")) : "") +
+      (ps0.length ? btn("body", t("ask.body")) : "");
     if (bar.innerHTML) {
       // 요청은 **하나만** 걸린다. 누르면 켜지고 같은 걸 다시 누르면 꺼진다.
       Array.prototype.forEach.call(bar.querySelectorAll('[data-a^="ask-"]'), el2 => {
@@ -893,8 +1307,7 @@ function render(){
         el2.addEventListener("click", () => {
           s.ask = askOf(s) === want ? "" : want;
           s.sent = false; save(); render();
-          if (s.ask) toast(want === "sum" ? "보내면 본문을 읽고 요약을 만듭니다."
-                                          : "보내면 요약을 읽고 본문 비트를 만듭니다.");
+          if (s.ask) toast(want === "sum" ? t("ask.sum.t") : t("ask.body.t"));
         });
       });
       doc.appendChild(bar);
@@ -908,8 +1321,8 @@ function render(){
     el.className = "beat" + (s.open ? " open" : "");
     el.innerHTML = '<div class="col"><div class="body">' +
       (!shown.length
-        ? '<p class="hollow">이 화는 아직 요약이 없다.' + (E.beats.length ? "" : " 본문도 없다.") +
-          (reading() ? '' : ' 눌러서 적는다.') + '</p>'
+        ? '<p class="hollow">' + t("sum.none") + (E.beats.length ? "" : t("sum.nobody")) +
+          (reading() ? '' : t("sum.tap")) + '</p>'
         : mark && ps0.length ? diffBody(ps0, shown, "new") : plainPs(shown)) + '</div></div>';
     // 비트처럼 제목줄이 없으니 **본문을 눌러** 연다.
     el.querySelector(".body").addEventListener("click", () => {
@@ -919,10 +1332,10 @@ function render(){
       const pan = document.createElement("div");
       pan.className = "panel";
       pan.innerHTML =
-        '<label>지침 — 요약을 어떻게 고칠지</label><textarea class="memo" placeholder="예: 운 얘기를 앞으로 빼고, 마당 장면을 한 줄로 줄일 것."></textarea>' +
-        '<label>고친 요약 — 직접 쓸 때만</label><textarea class="fix" placeholder="비워 두면 지금 요약 그대로 갑니다."></textarea>' +
-        '<div class="row"><button data-a="src">' + (s.fix.trim() ? "지금 요약으로 되돌리기" : "지금 요약 넣기") + '</button>' +
-        '<button data-a="rev">고침 지우기</button></div>';
+        '<label>' + t("sum.memo") + '</label><textarea class="memo" placeholder="' + t("sum.memo.ph") + '"></textarea>' +
+        '<label>' + t("sum.fix") + '</label><textarea class="fix" placeholder="' + t("sum.fix.ph") + '"></textarea>' +
+        '<div class="row"><button data-a="src">' + (s.fix.trim() ? t("sum.revert") : t("sum.put")) + '</button>' +
+        '<button data-a="rev">' + t("fix.clear") + '</button></div>';
       const m = pan.querySelector(".memo"), f = pan.querySelector(".fix");
       m.value = s.memo; f.value = s.fix;
       m.addEventListener("input", () => { s.memo = m.value; s.sent = false; save(); paint(); });
@@ -933,12 +1346,12 @@ function render(){
       let arm = false;
       src.addEventListener("click", () => {
         if (s.fix.trim() && !arm) {
-          arm = true; src.textContent = "한 번 더 — 덮어씁니다";
-          setTimeout(() => { if (arm) { arm = false; src.textContent = "지금 요약으로 되돌리기"; } }, 4000);
+          arm = true; src.textContent = t("sum.arm");
+          setTimeout(() => { if (arm) { arm = false; src.textContent = t("sum.revert"); } }, 4000);
           return;
         }
         s.fix = ps0.join("\n\n"); s.sent = false; save(); render();
-        toast("지금 요약을 넣었습니다.");
+        toast(t("sum.put.t"));
       });
       el.querySelector(".col").appendChild(pan);
     }
@@ -953,20 +1366,20 @@ function render(){
     const s0 = S(sumId(E));
     const on = askOf(s0) === "body";
     const bo = s0.bon;
-    doc.innerHTML = '<p class="hollow">이 화는 아직 본문이 없다.'
-      + (hasSum ? ' 줄거리는 요약 탭에 있다.' : '') + '</p>' +
-      (bo ? '<p class="hollow">본문화를 걸었다' + (bo.k ? ' · 비트 ' + bo.k + '개' : '') + (bo.n ? ' · 약 ' + Number(bo.n).toLocaleString() + '자' : '') +
-            ' — 보내면 클로드가 써서 다시 올린다.</p><p class="hollow">' + esc(bo.memo) + '</p>' : '') +
+    doc.innerHTML = '<p class="hollow">' + t("nobody")
+      + (hasSum ? t("nobody.sum") : '') + '</p>' +
+      (bo ? '<p class="hollow">' + t("bon.set") + (bo.k ? t("bon.k", bo.k) : '') + (bo.n ? t("bon.n", Number(bo.n).toLocaleString()) : '') +
+            t("bon.tail") + '</p><p class="hollow">' + esc(bo.memo) + '</p>' : '') +
       (!reading()
-        ? '<div class="row" style="justify-content:center"><button class="solid" data-a="bon">' + (bo ? "본문화 고치기" : "본문화 — 새로 쓰기") + '</button>' +
-          (hasSum ? '<button data-a="mkb">' + (on ? "요청 취소 — 본문 만들기" : "요약으로 본문 만들기") + '</button>' : '') + '</div>'
+        ? '<div class="row" style="justify-content:center"><button class="solid" data-a="bon">' + (bo ? t("bon.edit") : t("bon.new")) + '</button>' +
+          (hasSum ? '<button data-a="mkb">' + (on ? t("mkb.cancel") : t("ask.body")) + '</button>' : '') + '</div>'
         : '');
     const bb = doc.querySelector('[data-a="bon"]');
     if (bb) bb.addEventListener("click", openBon);
     const mk = doc.querySelector('[data-a="mkb"]');
     if (mk) mk.addEventListener("click", () => {
       s0.ask = on ? "" : "body"; s0.sent = false; save(); render();
-      if (!on) toast("보내면 요약을 읽고 본문 비트를 만듭니다.");
+      if (!on) toast(t("ask.body.t"));
     });
     paint();
     return;
@@ -994,20 +1407,20 @@ function render(){
     const editing = s.open && !reading() && !al;
     const num = '<span class="n">' + String(i+1).padStart(2,"0") + '</span>';
     el.innerHTML =
-      '<div class="gut mono' + (reading() ? '' : ' tap') + '" title="눌러서 고침 칸 열기">' +
-      (hasAlt ? '<span class="alt"><button data-alt="-1" title="앞 판본 대응 비트">&lt;</button>' + num +
-        '<button data-alt="1" title="다음 판본 대응 비트">&gt;</button></span>' : num) +
-      '<span>' + curLen(b) + '자</span>' +
+      '<div class="gut mono' + (reading() ? '' : ' tap') + '" title="' + t("gut.t") + '">' +
+      (hasAlt ? '<span class="alt"><button data-alt="-1" title="' + t("alt.prev") + '">&lt;</button>' + num +
+        '<button data-alt="1" title="' + t("alt.next") + '">&gt;</button></span>' : num) +
+      '<span>' + t("chars", curLen(b)) + '</span>' +
       (curLen(b) - lenOf(b) ? '<span class="d">' + (curLen(b) > lenOf(b) ? "+" : "\u2212") +
         Math.abs(curLen(b) - lenOf(b)) + '</span>' : '') + '</div>' +
       '<div class="col"><div class="hd"><h2>' + esc(ttlOf(b, s)) + '</h2>' +
       // 패널이 열렸을 때만 제목 옆에 완성 체크와 제목 수정이 선다.
-      (s.open && !reading() ? '<label class="chk' + (doneOf(b, s) ? ' on' : '') + '" title="완성으로 표시하면 이 화 전체 문체 수정에서 빠진다">' +
-        '<input type="checkbox" data-a="done"' + (doneOf(b, s) ? ' checked' : '') + '>완성</label>' +
-        '<button class="ttlb" data-a="ttl">제목 수정</button>' : '') + '</div>' +
+      (s.open && !reading() ? '<label class="chk' + (doneOf(b, s) ? ' on' : '') + '" title="' + t("done.t") + '">' +
+        '<input type="checkbox" data-a="done"' + (doneOf(b, s) ? ' checked' : '') + '>' + t("done") + '</label>' +
+        '<button class="ttlb" data-a="ttl">' + t("ttl.edit") + '</button>' : '') + '</div>' +
       '<div class="body' + (al ? ' alting' : '') + '">' +
-      (al ? '<p class="alt-tag">' + esc(al.E.tab) + ' · ' + String(al.i+1).padStart(2,"0") + ' · ' +
-        esc(al.b.title) + ' — 보기만</p>' + plain(al.b.ps) : (editing ? '<textarea class="fixin" aria-label="이 비트 본문 고치기"></textarea>' : bodyNow)) + '</div></div>';
+      (al ? '<p class="alt-tag">' + esc(tabName(al.E.tab)) + ' · ' + String(al.i+1).padStart(2,"0") + ' · ' +
+        esc(al.b.title) + t("alt.view") + '</p>' + plain(al.b.ps) : (editing ? '<textarea class="fixin" aria-label="' + t("fixin") + '"></textarea>' : bodyNow)) + '</div></div>';
     if (editing) {
       const ta = el.querySelector(".fixin"), orig = b.ps.join("\n\n");
       ta.value = s.fix.trim() ? s.fix : orig;
@@ -1025,7 +1438,7 @@ function render(){
     if (s.fix.trim() && !al && !editing) {
       const body = el.querySelector(".body");
       const now = bodyNow;
-      const was = '<p class="peek-tag">고치기 전</p>' +
+      const was = '<p class="peek-tag">' + t("peek") + '</p>' +
         (mark ? diffBody(b.ps, shown, "old") : plain(b.ps));
       body.classList.add("peekable");
       let timer = null, on = false, x0 = 0, y0 = 0;
@@ -1065,21 +1478,21 @@ function render(){
       const nf = applyRev(shown, it).join("\n\n");
       s.fix = nf === b.ps.join("\n\n") ? "" : nf;
       s.sent = false; save(); render();
-      toast((s.fix ? "그 부분만 원래대로 돌렸습니다." : "원문과 같아져 고침을 지웠습니다.") + " 취소는 Ctrl+Z");
+      toast((s.fix ? t("rv.one") : t("rv.all")) + t("rv.undo"));
     });
 
     const hd = el.querySelector(".hd");
     const chip = (cls, t) => { const x = document.createElement("span"); x.className = "flag " + cls; x.textContent = t; hd.appendChild(x); };
     if (!reading()) {
-      if (doneOf(b, s) && !s.open) chip("done","완성");
-      if (s.memo.trim()) chip("note","지침");
-      if (s.fix.trim())  chip("note","고침");
-      if (s.styl)        chip("styl","문체 " + lvOf(s));
-      else if (s.pick)   chip("styl","선택");
-      if (s.cut)         chip("cut","삭제");
-      if (askOf(s) === "sug") chip("sug","제안 요청");
-      else if (sugOf(s).length) chip("sug","제안 " + sugOf(s).map(x => x.k).join(""));
-      if (s.sent)        chip("sent","보냄");
+      if (doneOf(b, s) && !s.open) chip("done", t("done"));
+      if (s.memo.trim()) chip("note", t("chip.note"));
+      if (s.fix.trim())  chip("note", t("chip.fix"));
+      if (s.styl)        chip("styl", t("chip.styl", lvOf(s)));
+      else if (s.pick)   chip("styl", t("chip.pick"));
+      if (s.cut)         chip("cut", t("chip.cut"));
+      if (askOf(s) === "sug") chip("sug", t("chip.sugq"));
+      else if (sugOf(s).length) chip("sug", t("chip.sug", sugOf(s).map(x => x.k).join("")));
+      if (s.sent)        chip("sent", t("chip.sent"));
       hd.addEventListener("click", () => { s.open = !s.open; save(); render(); });
       const ck = hd.querySelector('[data-a="done"]');
       if (ck) {
@@ -1087,14 +1500,14 @@ function render(){
         ck.addEventListener("change", () => {
           s.done = ck.checked; if (s.done === !!b.done) delete s.done;
           s.sent = false; save(); render();
-          toast(doneOf(b, s) ? "완성으로 표시했습니다. 이 화 전체 문체 수정에서 빠집니다." : "완성 표시를 풀었습니다.");
+          toast(doneOf(b, s) ? t("done.on") : t("done.off"));
         });
       }
       const tb = hd.querySelector('[data-a="ttl"]');
       if (tb) tb.addEventListener("click", ev => {
         ev.stopPropagation();
         const h2 = hd.querySelector("h2"), inp = document.createElement("input");
-        inp.className = "ttl"; inp.value = ttlOf(b, s); inp.setAttribute("aria-label", "비트 제목");
+        inp.className = "ttl"; inp.value = ttlOf(b, s); inp.setAttribute("aria-label", t("ttl.aria"));
         h2.replaceWith(inp); tb.hidden = true; inp.focus(); inp.select();
         let done = false;
         const fin = keep => {
@@ -1122,18 +1535,18 @@ function render(){
       pan.className = "panel";
       const sg = sugOf(s), sv = Math.min(SUGV[b.id] || 0, Math.max(sg.length - 1, 0)), cs = sg[sv];
       pan.innerHTML =
-        (cs ? '<label>수정 제안 — 넘겨 보고 하나를 고른다</label><div class="sugbox"><div class="sugtabs">' +
+        (cs ? '<label>' + t("sug.l") + '</label><div class="sugbox"><div class="sugtabs">' +
           sg.map((x, j) => '<button data-sv="' + j + '" aria-current="' + (j === sv) + '">' + esc(x.k) +
             (s.sugSel === x.k ? " \u2713" : "") + '</button>').join("") +
-          '<span class="sp"></span><button data-a="sugpick">' + (s.sugSel === cs.k ? "다시 넣기" : "이 안으로") + '</button></div>' +
+          '<span class="sp"></span><button data-a="sugpick">' + (s.sugSel === cs.k ? t("sug.again") : t("sug.use")) + '</button></div>' +
           '<p class="sugsum">' + esc(cs.sum || "") + '</p>' +
           '<div class="sugbody">' + diffBody(b.ps, (cs.fix || "").trim().split(/\n\s*\n/), "new") + '</div></div>' : "") +
-        '<label>지침 — 어떻게 고칠지</label><textarea class="memo" placeholder="예: 앞 세 줄이 늘어진다. 대사로 바꿀 것."></textarea>' +
-        '<div class="row">' + (s.fix.trim() ? '<button data-a="src">원본으로 되돌리기</button>' : '') +
-        '<button data-a="cut">' + (s.cut ? "삭제 취소" : "이 비트 삭제") + '</button>' +
-        '<button data-a="close">닫기</button>' +
-        '<button data-a="styl">' + (s.styl ? "문체 " + lvOf(s) + " 해제" : (s.pick ? "\u2713 문체 선택됨" : "문체 수정 선택")) + '</button>' +
-        (SUGGEST ? '<button data-a="sugq">' + (askOf(s) === "sug" ? "\u2713 제안 요청됨" : "수정 제안 요청") + '</button>' : "") + '</div>';
+        '<label>' + t("memo") + '</label><textarea class="memo" placeholder="' + t("memo.ph") + '"></textarea>' +
+        '<div class="row">' + (s.fix.trim() ? '<button data-a="src">' + t("src.revert") + '</button>' : '') +
+        '<button data-a="cut">' + (s.cut ? t("cut.undo") : t("cut.do")) + '</button>' +
+        '<button data-a="close">' + t("close") + '</button>' +
+        '<button data-a="styl">' + (s.styl ? t("styl.off", lvOf(s)) : (s.pick ? t("styl.picked") : t("styl.pick"))) + '</button>' +
+        (SUGGEST ? '<button data-a="sugq">' + (askOf(s) === "sug" ? t("sugq.on") : t("sugq")) + '</button>' : "") + '</div>';
       const m = pan.querySelector(".memo");
       m.value = s.memo;
       m.addEventListener("input", () => { s.memo = m.value; s.sent = false; save(); paint(); });
@@ -1152,12 +1565,12 @@ function render(){
       let arm = false;
       if (src) src.addEventListener("click", () => {
         if (!arm) {
-          arm = true; src.textContent = "한 번 더 — 고친 것을 버립니다";
-          setTimeout(() => { if (arm) { arm = false; src.textContent = "원본으로 되돌리기"; } }, 4000);
+          arm = true; src.textContent = t("src.arm");
+          setTimeout(() => { if (arm) { arm = false; src.textContent = t("src.revert"); } }, 4000);
           return;
         }
         s.fix = ""; s.sent = false; save(); render();
-        toast("원본으로 되돌렸습니다.");
+        toast(t("src.done"));
       });
       // 수정 제안 — 탭은 보기만, 「이 안으로」가 고친 본문 칸에 넣는다. 넣은 뒤 손봐도 된다.
       Array.prototype.forEach.call(pan.querySelectorAll("[data-sv]"), x => x.addEventListener("click", () => {
@@ -1166,12 +1579,12 @@ function render(){
       const sp = pan.querySelector('[data-a="sugpick"]');
       if (sp) sp.addEventListener("click", () => {
         s.fix = (cs.fix || "").trim(); s.sugSel = cs.k; s.sent = false; save(); render();
-        toast(cs.k + "안을 고친 본문에 넣었습니다. 손본 뒤 보내면 확정입니다.");
+        toast(t("sug.put", cs.k));
       });
       const sq = pan.querySelector('[data-a="sugq"]');
       if (sq) sq.addEventListener("click", () => {
         s.ask = askOf(s) === "sug" ? "" : "sug"; s.sent = false; save(); render();
-        if (s.ask) toast("보내면 이 칸에 A·B·C 세 안이 옵니다. 지침에 방향을 적으면 그쪽으로 뽑습니다.");
+        if (s.ask) toast(t("sugq.t"));
       });
       el.querySelector(".col").appendChild(pan);
     }
@@ -1192,8 +1605,8 @@ function paint(){
       .reduce((a, q) => a + q.replace(/[\s.,!?'"‘’“”]/g, "").length, 0);
     const on = sm && (sm.memo.trim() || sm.fix.trim() || askOf(sm));
     document.getElementById("stat").textContent =
-      e.tab + " · 요약 " + n.toLocaleString() + "자" +
-      (on ? " · " + [askOf(sm) && "요청", sm.memo.trim() && "지침", sm.fix.trim() && "고침"]
+      tabName(e.tab) + t("stat.sum", n.toLocaleString()) +
+      (on ? " · " + [askOf(sm) && t("stat.req"), sm.memo.trim() && t("chip.note"), sm.fix.trim() && t("chip.fix")]
               .filter(Boolean).join(" ") : "");
     tabs();
     return;
@@ -1208,14 +1621,14 @@ function paint(){
   const base = e.beats.reduce((n,b) => n + lenOf(b), 0);
   const d = chars - base;
   const pn = pickCount();
-  document.getElementById("styl").textContent = "문체 수정" + (pn ? " · " + pn : "");
+  document.getElementById("styl").textContent = t("styl") + (pn ? " · " + pn : "");
   { const kb = document.getElementById("kind");
     kb.hidden = !KINDS || !!e.notes;
-    if (KINDS) { kb.textContent = kindOf(e); kb.classList.toggle("solid", kindOf(e) === "큰그림"); } }
+    if (KINDS) { kb.textContent = kindLabel(kindOf(e)); kb.classList.toggle("solid", kindOf(e) === "큰그림"); } }
   document.getElementById("stat").textContent = reading()
-    ? e.tab + " · " + chars.toLocaleString() + "자"
-    : e.tab + " · 지침 " + notes + " · 삭제 " + cuts + " · " +
-      chars.toLocaleString() + "자" + (d ? (d > 0 ? " (+" : " (\u2212") + Math.abs(d).toLocaleString() + ")" : "");
+    ? tabName(e.tab) + " · " + t("chars", chars.toLocaleString())
+    : tabName(e.tab) + t("stat.edit", notes, cuts) +
+      t("chars", chars.toLocaleString()) + (d ? (d > 0 ? " (+" : " (\u2212") + Math.abs(d).toLocaleString() + ")" : "");
   tabs();
 }
 
@@ -1297,14 +1710,14 @@ function toast(msg, bad){
 
 document.getElementById("copy").addEventListener("click", () => {
   const txt = report();
-  if (!txt) return toast("표시한 비트가 없습니다. 본문 전체는 「전문 복사」로 가져갑니다.", true);
+  if (!txt) return toast(t("copy.none"), true);
   document.getElementById("out").value = txt;
   document.getElementById("dlg").showModal();
 });
 document.getElementById("dcopy").addEventListener("click", async () => {
   const ta = document.getElementById("out"); ta.select();
   try { await navigator.clipboard.writeText(ta.value); } catch (e) { document.execCommand("copy"); }
-  toast("복사했습니다.");
+  toast(t("copied"));
 });
 document.getElementById("dclose").addEventListener("click", () => document.getElementById("dlg").close());
 
@@ -1323,10 +1736,10 @@ function fullText(){
 
 document.getElementById("rcopy").addEventListener("click", async () => {
   const txt = fullText();
-  if (!txt) return toast("복사할 본문이 없습니다.", true);
+  if (!txt) return toast(t("rcopy.none"), true);
   try {
     await navigator.clipboard.writeText(txt);
-    toast(ep(cur).tab + " 전문을 복사했습니다. " + nchar(txt).toLocaleString() + "자");
+    toast(t("rcopy.done", tabName(ep(cur).tab), nchar(txt).toLocaleString()));
   } catch (err) {
     // 클립보드가 막히는 자리가 있다. 그럴 때는 창을 열어 손으로 가져가게 한다.
     document.getElementById("out").value = txt;
@@ -1348,6 +1761,10 @@ function buildDoc(state){
 
 const sendBtn = document.getElementById("send");
 sendBtn.disabled = true;
+// 보내기 단추 글은 상태(키)로 들고 있다가 언어를 바꾸면 다시 쓴다.
+let sendKey = "send";
+const paintSend = k => { if (k) sendKey = k; sendBtn.textContent = t(sendKey); };
+paintSend();
 // 자동 보내기로 새로 고쳐질 때 보던 화와 자리를 적어 둔다. 다시 열리면 거기로 돌아간다.
 const VKEY = "unified-proof-view";
 // 보낸 뒤로 손댄 칸이 있는지. 손대지 않았으면 자동으로 다시 보내지 않는다.
@@ -1362,10 +1779,10 @@ let cm = null, cmState = "off";
 async function cmCheck(){
   if (!cm) { cmState = "off"; return cmState; }
   try { cmState = await cm.canSendToClaude(); } catch (e) { cmState = "off"; }
-  sendBtn.title = cmState === "available" ? "저장하고 콘솔로 알림을 보냅니다"
-    : "저장만 됩니다. 콘솔에 명령을 쳐 주세요";
+  paintSendTitle();
   return cmState;
 }
+function paintSendTitle(){ if (cm) sendBtn.title = cmState === "available" ? t("send.on") : t("send.offt"); }
 function pingText(cmd){
   const keys = Object.keys(STATE).filter(k => marked(k));
   const n = { "고침":0, "지침":0, "문체":0, "본문화":0, "삭제":0, "요청":0, "종류":0 };
@@ -1396,10 +1813,10 @@ async function doSend(api, auto){
   const a = document.activeElement;
   if (a && a.tagName === "TEXTAREA") a.dispatchEvent(new Event("change"));
   const txt = report();
-  if (!txt) { if (!auto) toast("표시한 비트가 없습니다.", true); return; }
+  if (!txt) { if (!auto) toast(t("send.none"), true); return; }
   if (auto && !dirty()) return;
   sending = true;
-  sendBtn.disabled = true; sendBtn.textContent = "보내는 중";
+  sendBtn.disabled = true; paintSend("sending");
   const sent = JSON.parse(JSON.stringify(STATE));
   Object.keys(sent).forEach(k => { if (marked(k) || k === GK) sent[k].sent = true; sent[k].open = false; });
   // 폰 저장분에도 「보냄」을 먼저 적는다. 발행이 끝나면 페이지가 바로 새로 읽혀 뒤에 적을 틈이 없을 수 있고,
@@ -1408,27 +1825,28 @@ async function doSend(api, auto){
   // 콘솔 알림 — 사람이 누른 보내기만, 발행보다 먼저.
   let pinged = false, pingErr = "";
   if (!auto && cm && cmState === "available") {
-    const cmd = (document.getElementById("cmd").value || "").trim() || defCmd();
+    // 칸에는 그 언어의 말(Accept · 確定 …)을 쳐도 된다 — 보내는 말은 한국어 정본으로 바꾼다.
+    const cmd = canonCmd(document.getElementById("cmd").value) || defCmd();
     try {
       const anchor = await cm.anchorFor(sendBtn);
       await cm.sendToClaude({ anchor: anchor, text: pingText(cmd) });
       pinged = true;
-    } catch (e) { pingErr = (e && e.code) || "알 수 없음"; }
+    } catch (e) { pingErr = (e && e.code) || "unknown"; }
   }
   try { localStorage.setItem(VKEY, JSON.stringify({ cur: cur, y: window.scrollY, t: Date.now() })); } catch (e) {}
   try {
     await api.publish(buildDoc(sent));
     Object.keys(STATE).forEach(k => { if (marked(k) || k === GK) STATE[k].sent = true; }); save();   // 새로 읽히기 전에 손대도 「보냄」이 남게
-    toast(auto ? "자동으로 저장했습니다."
-      : pinged ? "보냈습니다. 콘솔로 알림이 갔습니다."
-      : pingErr === "consent_required" ? "저장했습니다. 댓글 허락을 하신 뒤 다시 누르면 콘솔로 갑니다."
-      : "저장했습니다. 콘솔에 명령을 쳐 주세요.");
+    toast(auto ? t("sent.auto")
+      : pinged ? t("sent.ping")
+      : pingErr === "consent_required" ? t("sent.consent")
+      : t("sent.save"));
   } catch (e) {
     save();
     sending = false;
-    sendBtn.disabled = false; sendBtn.textContent = "클로드에게 보내기";
-    toast((pinged ? "알림은 갔지만 저장에 실패했습니다. " : "")
-      + (e && e.code === "conflict" ? "다른 곳에서 먼저 저장됐습니다. 새로고침 후 다시." : "보내지 못했습니다. (" + ((e && e.code) || "알 수 없음") + ")"), true);
+    sendBtn.disabled = false; paintSend("send");
+    toast((pinged ? t("fail.pinged") : "")
+      + (e && e.code === "conflict" ? t("fail.conflict") : t("fail.other", (e && e.code) || t("unknown"))), true);
   }
 }
 claude.use("comments").then(c => {
@@ -1441,7 +1859,7 @@ document.getElementById("cmd").addEventListener("keydown", e => {
   if (e.key === "Enter") { e.preventDefault(); if (!sendBtn.disabled) sendBtn.click(); }
 });
 claude.use("artifact").then(api => {
-  if (!api) { sendBtn.textContent = "보내기 불가"; return; }
+  if (!api) { paintSend("send.off"); return; }
   sendBtn.disabled = false;
   sendBtn.addEventListener("click", () => doSend(api, false));
   // 자동 보내기 (2026-10-27 사용자) — 고쳐 놓고 보내기를 깜빡하는 일이 잦다.
@@ -1466,25 +1884,28 @@ const pupto = document.getElementById("pupto");
 // 판본 범위와 같은 규칙 — 갈래 · 다음편 · 별첨 · 설정집 · 본문 없는 화는 고를 수 없다. 숨긴 화는 고를 수 있다.
 const PUB_NUMS = [...new Set(EPS.filter(e => !e.extra && !e.notes && e.beats.length
   && e.key === String(e.num) && !/^\(다음(편|화)/.test(e.tab)).map(e => e.num).concat(HIDDEN.map(h => h.num)))].sort((a, b) => a - b);
-PUB_NUMS.forEach(n => { const o = document.createElement("option"); o.value = String(n); o.textContent = n + "화"; pupto.appendChild(o); });
+PUB_NUMS.forEach(n => { const o = document.createElement("option"); o.value = String(n); o.textContent = t("ep.n", n); pupto.appendChild(o); });
 if (PUB_NUMS.length) pupto.value = String(PUB_NUMS[PUB_NUMS.length - 1]); else pubBtn.hidden = true;
+// 숨긴 화 목록. 줄마다 글 · 단추를 들고 있다가 언어를 바꾸면 다시 쓴다(paintHid).
+const HID_ROWS = [];
+const paintHid = () => HID_ROWS.forEach(r => { r.t.textContent = t("ep.n", r.h.num) + (r.h.title ? " \u00b7 " + r.h.title : ""); r.b.textContent = t("hid.out"); });
 {
   const list = document.getElementById("phlist");
   document.getElementById("phid").hidden = !HIDDEN.length;
   HIDDEN.forEach(h => {
     const li = document.createElement("li");
-    const t = document.createElement("span");
-    t.textContent = h.num + "화" + (h.title ? " \u00b7 " + h.title : "");
+    const sp = document.createElement("span");
     const b = document.createElement("button");
-    b.textContent = "꺼내기";
+    HID_ROWS.push({ h: h, t: sp, b: b });
     b.addEventListener("click", () => {
       pdlg.close();
       pingClaude("[꺼내기] " + h.num + "화\n" + document.title + " \u00b7 판본 " + STAMP + "\n"
-        + "\u203b 숨김.py 빼기 " + h.num + " 후 교정지를 다시 만들어 교정지 주소에 올려 주세요", h.num + "화 꺼내기");
+        + "\u203b 숨김.py 빼기 " + h.num + " 후 교정지를 다시 만들어 교정지 주소에 올려 주세요", t("typed.out", h.num));
     });
-    li.append(t, b);
+    li.append(sp, b);
     list.appendChild(li);
   });
+  paintHid();
 }
 function openPub(){
   document.getElementById("pwarn").hidden = !Object.keys(STATE).some(k => marked(k) && ((STATE[k].fix || "").trim() || STATE[k].styl || STATE[k].bon));
@@ -1496,13 +1917,13 @@ async function pingClaude(text, typed){
   if (cm && cmState === "available") {
     try {
       await cm.sendToClaude({ anchor: await cm.anchorFor(pubBtn), text: text });
-      toast("보냈습니다. 콘솔로 알림이 갔습니다.");
+      toast(t("sent.ping"));
       return;
     } catch (e) {
-      if (e && e.code === "consent_required") { toast("댓글 허락을 하신 뒤 다시 누르면 콘솔로 갑니다.", true); return; }
+      if (e && e.code === "consent_required") { toast(t("consent"), true); return; }
     }
   }
-  toast("콘솔에 「" + typed + "」 이라고 쳐 주세요.");
+  toast(t("typed", typed));
 }
 document.getElementById("pgo").addEventListener("click", () => {
   const n = pupto.value;
@@ -1511,7 +1932,7 @@ document.getElementById("pgo").addEventListener("click", () => {
   pdlg.close();
   pingClaude("[발행] " + n + "화까지 \u00b7 교정지에서 숨김 " + (hide ? "예" : "아니오") + "\n" + document.title + " \u00b7 판본 " + STAMP + "\n"
     + "\u203b 루트의 확정 원고로 발행본을 만들어(발행본생성.py --upto " + n + (hide ? " --hide" : "") + ") 발행본 주소에 올려 주세요"
-    + (hide ? ". 숨긴 뒤 교정지도 다시 만들어 교정지 주소에 올려 주세요" : ""), n + "화까지 발행" + (hide ? "" : " (숨기지 말고)"));
+    + (hide ? ". 숨긴 뒤 교정지도 다시 만들어 교정지 주소에 올려 주세요" : ""), t("typed.pub", n) + (hide ? "" : t("typed.keep")));
 });
 
 // ── 머리 접기 ───────────────────────────────────────────
@@ -1521,7 +1942,7 @@ const foldBtn = document.getElementById("fold");
 const setFold = on => {
   document.body.classList.toggle("folded", on);
   foldBtn.textContent = on ? "\u25be" : "\u25b4";
-  foldBtn.setAttribute("aria-label", on ? "머리 펼치기" : "머리 접기");
+  foldBtn.setAttribute("aria-label", on ? t("unfold") : t("fold"));
   try { localStorage.setItem(FKEY, on ? "1" : "0"); } catch (e) {}
 };
 let folded = false;
@@ -1544,7 +1965,7 @@ document.getElementById("sclose").addEventListener("click", () => sdlg.close());
 // 기본은 1 — 묘사 깎기. 옛 2번 깎기를 합친 자리다 (2026-10-15).
 let SLV = 1;
 const lvrow = document.getElementById("lvrow"), lvdesc = document.getElementById("lvdesc");
-const lvName = v => v + " " + lvNow(v).split("\n")[0].replace(/^\d+\s*\u00b7\s*/, "").split(".")[0];
+const lvName = v => v + " " + lvLabel(lvNow(v).split("\n")[0].replace(/^\d+\s*\u00b7\s*/, "").split(".")[0]);
 for (let v = 1; v <= MAXLV; v++) {
   const btn = document.createElement("button");
   btn.textContent = lvName(v);
@@ -1583,7 +2004,7 @@ document.getElementById("gcancel").addEventListener("click", () => { GD = null; 
 document.getElementById("greset").addEventListener("click", () => {
   if (!GD) return;   // 고치기 중일 때만
   gpts.value = STYLE; GD.types = {}; for (let v = 1; v <= MAXLV; v++) GD.types[v] = LV[v]; gShow();
-  toast("처음 지침을 채웠습니다. 저장해야 바뀝니다.");
+  toast(t("g.filled"));
 });
 document.getElementById("gsave").addEventListener("click", () => {
   if (!GD) return;   // 고치기 중일 때만
@@ -1596,7 +2017,7 @@ document.getElementById("gsave").addEventListener("click", () => {
   if (pts && pts !== STYLE.trim()) g.points = pts;
   if (typeof g.points === "string" || Object.keys(types).length) STATE[GK] = g; else delete STATE[GK];
   GD = null; gMode(false); gPaint(); save(); render();
-  toast(G() ? "문체 지침을 고쳤습니다. 보내기를 누르면 문서에도 반영됩니다." : "처음 지침으로 돌아갔습니다.");
+  toast(G() ? t("g.saved") : t("g.back"));
 });
 // 6번을 고르면 지금 화를 바로 훑어 보여 준다. 무엇이 걸리는지 보내기 전에 알 수 있게.
 function paintT6(){
@@ -1604,16 +2025,16 @@ function paintT6(){
   if (SLV !== 6 || !e) { box.hidden = true; return; }
   const all = t6scan(e.beats.flatMap(b => b.ps));
   const tr = all.hits.filter(h => h[0] === "번역").length;
-  const L = ["이 화 검사 · 번역투 " + tr + " · 쇠맛 " + (all.hits.length - tr),
-    "조각문 " + all.frag + "%" + (all.frag > T6LIM.frag ? " (경고선 " + T6LIM.frag + "% 넘음)" : "") +
-    " · 쉼표 문장 " + all.comma + "%" + (all.comma > T6LIM.comma ? " (경고선 넘음)" : "") +
-    " · 문장 길이 편차 " + all.sd];
+  const L = [t("t6.head", tr, all.hits.length - tr),
+    t("t6.frag", all.frag) + (all.frag > T6LIM.frag ? t("t6.over", T6LIM.frag) : "") +
+    t("t6.comma", all.comma) + (all.comma > T6LIM.comma ? t("t6.over2") : "") +
+    t("t6.sd", all.sd)];
   e.beats.forEach((b, i) => {
     const r = t6scan(b.ps);
     if (!r.hits.length) return;
     const c = {};
     r.hits.forEach(h => { c[h[1]] = (c[h[1]] || 0) + 1; });
-    L.push(String(i + 1).padStart(2, "0") + "칸 · " + Object.entries(c).map(([k, v]) => k + " " + v).join(" · "));
+    L.push(t("t6.cell", String(i + 1).padStart(2, "0")) + Object.entries(c).map(([k, v]) => k + " " + v).join(" · "));
   });
   box.textContent = L.join("\n");
   box.hidden = false;
@@ -1627,11 +2048,11 @@ const askStyle = all => {
   const picked = b => STATE[b.id] && STATE[b.id].pick;
   const bs = ep(cur).beats.filter(b => all ? (picked(b) || !doneOf(b, STATE[b.id])) : picked(b));
   const skip = all ? ep(cur).beats.length - bs.length : 0;
-  if (!bs.length) return toast(all ? "전부 완성 표시라 걸 비트가 없습니다. 고칠 비트는 패널에서 직접 고르세요." : "고른 비트가 없습니다. 비트 패널의 문체 수정 선택으로 고르세요.", true);
+  if (!bs.length) return toast(all ? t("ask.alldone") : t("ask.nopick"), true);
   bs.forEach(b => { const s = S(b.id); s.styl = SLV; s.pick = false; s.sent = false; });
   if (all) ep(cur).beats.forEach(b => { if (STATE[b.id]) STATE[b.id].pick = false; });
   save(); render(); sdlg.close();
-  toast(bs.length + "개 비트에 문체 " + SLV + " 을 걸었습니다." + (skip ? " 완성 " + skip + "개는 뺐습니다." : "") + " 보내기를 누르세요.");
+  toast(t("ask.set", bs.length, SLV) + (skip ? t("ask.skip", skip) : "") + t("press.send"));
 };
 document.getElementById("sone").addEventListener("click", () => askStyle(false));
 document.getElementById("sall").addEventListener("click", () => askStyle(true));
@@ -1647,7 +2068,7 @@ function openBon(){
   const E = ep(cur);
   if (!E) return;
   if (E.notes || E.beats.length)
-    return toast("본문화는 빈 화에 새로 쓰는 기능입니다. 이 화는 이미 본문이 있어요 — 고치려면 지침 · 문체 수정을 쓰세요. 새 화는 클로드에게 만들어 달라고 하세요.", true);
+    return toast(t("bon.hasbody"), true);
   const o = bonOf(E);
   bmemo.value = o ? (o.memo || "") : ""; bnIn.value = o && o.n ? o.n : ""; bkIn.value = o && o.k ? o.k : "";
   document.getElementById("bx").hidden = !o;
@@ -1657,19 +2078,19 @@ document.getElementById("bon").addEventListener("click", openBon);
 document.getElementById("bclose").addEventListener("click", () => bdlg.close());
 document.getElementById("ball").addEventListener("click", () => {
   const E = ep(cur), memo = bmemo.value.trim();
-  if (!memo) return toast("줄거리 · 지침을 적어 주세요. 빈 화라 무엇을 쓸지 알 길이 이것뿐입니다.", true);
+  if (!memo) return toast(t("bon.nomemo"), true);
   const n = Math.max(0, Math.round(Number(bnIn.value) || 0)), k = Math.min(40, Math.max(0, Math.round(Number(bkIn.value) || 0)));
   const o = { memo };
   if (n) o.n = n;
   if (k) o.k = k;
   const s = S(sumId(E)); s.bon = o; s.sent = false;
   save(); render(); bdlg.close();
-  toast("본문화를 걸었습니다" + (k ? " · 비트 " + k + "개" : "") + (n ? " · 약 " + n.toLocaleString() + "자" : "") + ". 보내기를 누르세요.");
+  toast(t("bon.done") + (k ? t("bon.k", k) : "") + (n ? t("bon.n", n.toLocaleString()) : "") + t("bon.press"));
 });
 document.getElementById("bx").addEventListener("click", () => {
   const s = STATE[sumId(ep(cur))];
   if (s) { delete s.bon; s.sent = false; }
-  save(); render(); bdlg.close(); toast("본문화를 풀었습니다.");
+  save(); render(); bdlg.close(); toast(t("bon.off"));
 });
 
 // ── 표시 지우기 ─────────────────────────────────────────
@@ -1687,24 +2108,24 @@ document.getElementById("bx").addEventListener("click", () => {
 // 지금 보는 게 어느 판인지 확인한다.
 const updBtn = document.getElementById("upd");
 
+let updArm = false;
+const updReset = () => { updArm = false; updBtn.textContent = t("upd"); };
 {
-  let arm = false;
-  const reset = () => { arm = false; updBtn.textContent = "표시 지우기"; };
   updBtn.addEventListener("click", () => {
     // 적어둔 게 있으면 한 번에 안 지운다. 지침은 다시 못 쓴다.
-    if (Object.keys(STATE).some(marked) && !arm) {
-      arm = true; updBtn.textContent = "한 번 더 \u2014 표시가 지워집니다";
-      setTimeout(reset, 4000);
+    if (Object.keys(STATE).some(marked) && !updArm) {
+      updArm = true; updBtn.textContent = t("upd.arm");
+      setTimeout(updReset, 4000);
       return;
     }
-    reset();
+    updReset();
     try { localStorage.removeItem(KEY); } catch (e) {}
     // 수정 제안(sug)은 클로드가 넣은 것이라 표시가 아니다. 지워도 세 안은 남긴다.
     const keep = {};
     Object.keys(STATE).forEach(k => { if (sugOf(STATE[k]).length) keep[k] = { memo:"", fix:"", cut:false, styl:0, pick:false, open:false, ask:"", sug: STATE[k].sug }; });
     if (STATE[GK]) keep[GK] = STATE[GK];   // 고친 문체 지침은 표시가 아니다
     STATE = keep; render();
-    toast("표시를 지웠습니다.");
+    toast(t("upd.done"));
   });
 }
 
@@ -1716,7 +2137,7 @@ document.getElementById("kind").addEventListener("click", () => {
   if (next === (E.kind || "본문")) delete STATE[kindId(E)];
   else { const s = S(kindId(E)); s.kind = next; s.sent = false; }
   save(); render();
-  toast(E.tab + "을(를) " + next + "(으)로 다룹니다." + (next === "큰그림" ? " 설계·시놉시스로 고칩니다." : " 원고 문장으로 고칩니다."));
+  toast(t("kind.t", tabName(E.tab), kindLabel(next)) + (next === "큰그림" ? t("kind.big.t") : t("kind.body.t")));
 });
 
 // 수정 제안 (2026-10-31 사용자). 표시한 칸이 있으면 그 칸만, 없으면 이 화 전체에
@@ -1727,17 +2148,17 @@ document.getElementById("kind").addEventListener("click", () => {
     sugBtn.hidden = false;
     sugBtn.addEventListener("click", () => {
       const E = ep(cur);
-      if (!E || !E.beats.length) return toast("이 화는 비트가 없습니다.", true);
+      if (!E || !E.beats.length) return toast(t("sug.nobeats"), true);
       const mk = E.beats.filter(b => marked(b.id) && askOf(STATE[b.id]) !== "sug");
       const on = E.beats.filter(b => askOf(STATE[b.id]) === "sug");
       const tg = mk.length ? mk : (on.length === E.beats.length ? [] : E.beats);
       if (!tg.length) {
         on.forEach(b => { STATE[b.id].ask = ""; });
-        save(); render(); return toast("수정 제안 요청을 풀었습니다.");
+        save(); render(); return toast(t("sug.off"));
       }
       tg.forEach(b => { const s = S(b.id); s.ask = "sug"; s.sent = false; });
       save(); render();
-      toast((mk.length ? "표시한 " : "이 화 전체 ") + tg.length + "칸에 수정 제안을 걸었습니다. 보내면 칸마다 A·B·C가 옵니다.");
+      toast(t(mk.length ? "sug.marked" : "sug.all", tg.length));
     });
   }
 }
@@ -1768,6 +2189,29 @@ try {
   if (v && Date.now() - v.t < 60000 && EPS.some(e => e.key === v.cur)) { cur = v.cur; backY = v.y; }
 } catch (e) {}
 setMode(MODE);
-if (CARRIED) toast("새 판입니다. 보내지 않았던 표시 " + CARRIED + "칸은 본문이 그대로라 살렸습니다.");
+// ── 화면 언어 고르기 ─────────────────────────────────────
+// 고른 값은 이 브라우저(LKEY)에만 적는다. STATE · 자기복제 문서(TEMPLATE)에는 안 들어간다.
+function fillCmdList(){
+  const dl = document.getElementById("cmdlist");
+  if (!dl) return;
+  dl.innerHTML = "";
+  CMD_OPTS.forEach(c => { const o = document.createElement("option"); o.value = cmdLabel(c); dl.appendChild(o); });
+}
+function setLang(l){
+  if (LANGS.indexOf(l) < 0) return;
+  LANG = l;
+  try { localStorage.setItem(LKEY, l); } catch (e) {}
+  applyStatic(); fillCmdList(); paintSend(); paintSendTitle(); paintHid(); updReset();
+  setFold(document.body.classList.contains("folded"));
+  Array.prototype.forEach.call(pupto.options || [], o => { o.textContent = t("ep.n", o.value); });
+  gPaint(); paintT6(); if (gOn) gShow();
+  render();
+}
+{
+  const sel = document.getElementById("lang");
+  if (sel) { sel.value = LANG; sel.addEventListener("change", () => setLang(sel.value)); }
+}
+fillCmdList();
+if (CARRIED) toast(t("carried", CARRIED));
 if (backY) requestAnimationFrame(() => window.scrollTo(0, backY));
 </script>

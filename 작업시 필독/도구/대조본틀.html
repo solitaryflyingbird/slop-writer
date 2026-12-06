@@ -31,6 +31,7 @@ button{font:inherit;font-size:.78rem;cursor:pointer;border-radius:.2rem;border:1
   background:var(--card);color:var(--ink);padding:.3rem .75rem;transition:border-color .12s,color .12s}
 button:hover{border-color:var(--accent);color:var(--accent)}
 button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#lang{font:inherit;font-size:.72rem;padding:.24rem .2rem;border-radius:.2rem;border:1px solid var(--rule);background:var(--card);color:var(--dim);max-width:6.2rem}
 .wrap{max-width:50rem;margin:0 auto;padding:1.6rem 1.25rem 6rem}
 .lede{color:var(--dim);font-size:.85rem;max-width:34rem;margin:0 0 2.2rem;
   padding-left:.9rem;border-left:2px solid var(--rule)}
@@ -60,6 +61,7 @@ p.empty{color:var(--faint);font-style:italic}
   <h1>%TITLE%</h1>
   <span class="sub">%SUB%</span>
   <span class="sp"></span>
+  <select id="lang" aria-label="언어" data-i18n-aria="lang.aria"><option value="ko">한국어</option><option value="en">English</option><option value="ja">日本語</option><option value="zh">中文</option></select>
   <button id="all">전부 %LAB_A%(으)로</button>
 </div>
 
@@ -70,6 +72,47 @@ p.empty{color:var(--faint);font-style:italic}
 </div>
 
 <script>
+// 화면 말 (2026-12-07) — 단추만 보는 사람 언어로. 제목 · 라벨 · 안내 · 끝 글은 생성기 인자(원고 쪽)라 그대로.
+const I18N = {
+ko: { "lang.aria": "언어", "all": "전부 {0}(으)로" },
+en: { "lang.aria": "Language", "all": "All to {0}" },
+ja: { "lang.aria": "言語", "all": "すべて{0}に" },
+zh: { "lang.aria": "语言", "all": "全部切换为{0}" }
+};
+const LANGS = ["ko", "en", "ja", "zh"], LKEY = "slop-lang";
+const langOf = s => { s = String(s || "").toLowerCase(); return s.indexOf("ko") === 0 ? "ko" : s.indexOf("ja") === 0 ? "ja" : s.indexOf("zh") === 0 ? "zh" : "en"; };
+let LANG = (() => {
+  try { const v = localStorage.getItem(LKEY); if (LANGS.indexOf(v) >= 0) return v; } catch (e) {}
+  try { return langOf((navigator.languages && navigator.languages[0]) || navigator.language); } catch (e) { return "ko"; }
+})();
+function t(k){
+  const d = I18N[LANG] || I18N.ko;
+  let s = d[k];
+  if (s == null) s = I18N.ko[k];
+  if (s == null) return String(k);
+  const a = arguments;
+  return s.replace(/\{(\d)\}/g, (m, i) => a[+i + 1] == null ? "" : String(a[+i + 1]));
+}
+function applyStatic(){
+  const each = (at, fn) => Array.prototype.forEach.call(document.querySelectorAll("[" + at + "]"), el => fn(el, t(el.getAttribute(at))));
+  each("data-i18n", (el, s) => { el.textContent = s; });
+  each("data-i18n-html", (el, s) => { el.innerHTML = s; });
+  each("data-i18n-ph", (el, s) => { el.placeholder = s; });
+  each("data-i18n-aria", (el, s) => { el.setAttribute("aria-label", s); });
+  try { document.documentElement.lang = LANG === "zh" ? "zh-CN" : LANG; } catch (e) {}
+}
+applyStatic();
+function langPicker(redraw){
+  const sel = document.getElementById("lang");
+  if (!sel) return;
+  sel.value = LANG;
+  sel.addEventListener("change", () => {
+    if (LANGS.indexOf(sel.value) < 0) return;
+    LANG = sel.value;
+    try { localStorage.setItem(LKEY, LANG); } catch (e) {}
+    applyStatic(); redraw();
+  });
+}
 const LAB_A = "%LAB_A%", LAB_B = "%LAB_B%";
 const boxes = [...document.querySelectorAll(".edit")];
 boxes.forEach(b => {
@@ -90,9 +133,14 @@ boxes.forEach(b => {
   });
 });
 const btn = document.getElementById("all");
+// 다음에 누르면 어느 쪽으로 뒤집는지. 글자로 판별하지 않는다 — 화면 언어에 따라 글이 바뀐다.
+let toOldNext = true;
+const paintAll = () => { btn.textContent = t("all", toOldNext ? LAB_A : LAB_B); };
 btn.addEventListener("click", () => {
-  const toOld = btn.textContent === "전부 " + LAB_A + "(으)로";
+  const toOld = toOldNext;
   boxes.forEach(b => { if (b.classList.contains("was") !== toOld) b.click(); });
-  btn.textContent = "전부 " + (toOld ? LAB_B : LAB_A) + "(으)로";
+  toOldNext = !toOld; paintAll();
 });
+paintAll();
+langPicker(paintAll);
 </script>
