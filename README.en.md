@@ -38,6 +38,13 @@ The draft is never handed to the AI in one piece. It is cut into beats small eno
 - **Context goes in, edits stay inside the beat.** Claude reads the whole draft, the setting and the style guide as reference, but only changes the beats you marked.
 - **A person accepts.** Edits only show in red on the sheet; the draft (.md) changes only on Accept. Don't like it — Roll back (롤백).
 
+### Why Claude Code
+
+<p align="center"><img src="안내/en/why.png" width="820" alt="① Rules you made (beat, accept, style type) are read once and followed right away. ② Artifacts: you send from a PC or phone, the proof sheet page notifies Claude Code, and Claude Code reposts to the same address — no server, no port, no shared Wi-Fi"></p>
+
+- **Your own concepts, usable at once.** Beats, Accept, style types — conventions it has never seen before — are followed as written after one read of a document. For dropping in concepts you invented and putting them to work right away, it is the smoothest AI right now.
+- **Artifacts.** The proof sheet is a claude.ai artifact, so it opens in a PC or phone browser with no server, and pressing Send to Claude notifies the running Claude Code session directly. Claude reposts to the same address. No server, no port, no shared Wi-Fi.
+
 ## Requirements
 
 | | |
