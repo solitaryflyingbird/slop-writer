@@ -40,9 +40,9 @@ The draft is never handed to the AI in one piece. It is cut into beats small eno
 
 ### Why Claude Code
 
-<p align="center"><img src="안내/en/why.png" width="820" alt="① Redefined words (beat = scene chunk, apple = a symbol here) are read and edited by your meaning all session, without slipping back to the usual one. ② Artifacts: you send from a PC or phone, the proof sheet page notifies Claude Code, and Claude Code reposts to the same address — no server, no port, no shared Wi-Fi"></p>
+<p align="center"><img src="안내/en/why.png" width="820" alt="① Redefined words (beat = scene chunk, Apple = an in-story name) are read and edited by your meaning all session, without slipping back to the usual one. ② Artifacts: you send from a PC or phone, the proof sheet page notifies Claude Code, and Claude Code reposts to the same address — no server, no port, no shared Wi-Fi"></p>
 
-- **Keeps redefined words straight.** Say that in your novel "apple" stands for a symbol rather than the fruit — from then on it rarely slips back to the real apple. The same goes for this tool's "beat" (a scene chunk, not a music beat), Accept and style types. Other AIs can do this too, but at picking up a newly defined concept fast and not confusing it with the usual meaning, Claude is currently the best.
+- **Keeps redefined words straight.** Say "Apple" is a proper noun in your story — it reads it as that name, not as the fruit or the company. The same goes for this tool's "beat" (a scene chunk, not a music beat), Accept and style types. Other AIs can do this too, but at picking up a newly defined concept fast and not confusing it with the usual meaning, Claude is currently the best.
 - **Artifacts.** The proof sheet is a claude.ai artifact, so it opens in a PC or phone browser with no server, and pressing Send to Claude notifies the running Claude Code session directly. Claude reposts to the same address. No server, no port, no shared Wi-Fi.
 
 ## Requirements
