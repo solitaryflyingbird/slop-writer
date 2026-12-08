@@ -37,7 +37,10 @@ def split_head(md):
 def beats_of(text):
     """글 → 비트(문단 목록)들. 빈 비트는 버린다."""
     out, cur = [], []
-    for p in paras(text.replace("\r\n", "\n")):
+    text = text.replace("\r\n", "\n")
+    # 구분선 앞뒤에 빈 줄이 없어도(문단에 붙어 있어도) 비트 경계로 본다.
+    text = re.sub(r"(?m)^[ \t]*" + re.escape(BREAK) + r"[ \t]*$", "\n\n" + BREAK + "\n\n", text)
+    for p in paras(text):
         if p == BREAK:
             if cur: out.append(cur); cur = []
         else:
