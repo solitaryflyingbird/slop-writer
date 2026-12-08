@@ -2,6 +2,9 @@
 
 # 슬롭라이터
 
+<p align="center"><a href="https://youtu.be/vqy5y9ym30Q"><img src="https://img.youtube.com/vi/vqy5y9ym30Q/maxresdefault.jpg" width="720" alt="AI로 소설 고칠 때, 고칠 곳만 고치기 — 5분 사용법 영상"></a></p>
+<p align="center"><sub>▶ 눌러서 5분 사용법 영상 보기 (유튜브)</sub></p>
+
 <p align="center"><img src="안내/만화/01.jpg" width="720" alt="1. 채팅으로 쓰다가 생기는 찐빠들"></p>
 
 <p align="center"><img src="안내/만화/02.jpg" width="720" alt="2. 에이전트에게는 폴더가 기억"></p>
