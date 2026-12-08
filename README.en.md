@@ -2,6 +2,33 @@
 
 # Slop Writer
 
+<p align="center"><img src="안내/en/만화/01.jpg" width="720" alt="1. What goes wrong in a long web chat"></p>
+
+<p align="center"><img src="안내/en/만화/02.jpg" width="720" alt="2. For an agent, your folder is its memory"></p>
+
+<p align="center"><img src="안내/en/만화/03.jpg" width="720" alt="3. Agents aren't just for coders"></p>
+
+<p align="center"><img src="안내/en/만화/04.jpg" width="720" alt="4. Fix it in words and everything gets rewritten"></p>
+
+<p align="center"><img src="안내/en/만화/05.jpg" width="720" alt="5. Beats — an episode cut into scene-sized chunks"></p>
+
+<p align="center"><img src="안내/en/만화/06.jpg" width="720" alt="6. Two ways to edit a beat"></p>
+
+<p align="center"><img src="안내/en/만화/07.jpg" width="720" alt="7. How it works"></p>
+
+<p align="center"><img src="안내/en/만화/08.jpg" width="720" alt="8. Getting started"></p>
+
+<p align="center"><img src="안내/en/만화/09.jpg" width="720" alt="9. Write"></p>
+
+<p align="center"><img src="안내/en/만화/10.jpg" width="720" alt="10. It comes back written in beats"></p>
+
+<p align="center"><img src="안내/en/만화/11.jpg" width="720" alt="11. Style edits and red marks"></p>
+
+<p align="center"><img src="안내/en/만화/12.jpg" width="720" alt="12. Accept and publish"></p>
+
+<p align="center"><img src="안내/en/만화/13.jpg" width="720" alt="13. Same loop every episode"></p>
+
+
 > **A proof sheet for writing and revising fiction with Claude Code.**
 > Instead of asking a chat to "fix that part", you split the draft into beats (scene-sized chunks), leave a note on each beat, and only what you accept goes into the draft. It is not a standalone program — it runs inside Claude Code.
 >
@@ -159,7 +186,16 @@ Arguments and caveats are in [`작업시 필독/도구/README.md`](작업시%20�
   - Press Send and Claude writes them into both documents; the next sheet carries them too.
   - You can also edit the documents directly or ask Claude in words.
 - `작업시 필독/문체 6 티 빼기.md`: the guide for style 6.
-- When you start a work, put its setting and plot documents in `작업시 필독/`. Pass setting notes with `--notes <file>` and the sheet gets a Setting (설정집) tab.
+- Keep long planning documents such as the plot in `작업시 필독/`. Characters, places and terms go in the **setting notes** below.
+
+## Setting notes
+
+Characters, places and terms live in one file, `작업시 필독/설정집.md`. A blank template is created along with a new episode (`새화.py`), and the proof sheet always ends with a **Setting notes (설정집) tab**.
+
+- **Adding an entry** — at the bottom of the Setting notes tab, press **+ Add entry**. Fill in category, name, keywords (aliases · forms of address), "Always include" and the text, then Add entry. It is added in red after the last entry of that category; send with Accept and it goes into the file.
+- **Editing** — tap a box, edit it like a beat and accept.
+- **How it is used** — Claude reads the entries whose keywords appear near the beats being edited, plus the "Always include" ones. Write down "Apple" as an in-story proper noun and it is read in that sense, not as the fruit.
+- To use another file as the setting notes pass `--notes <file>`; `--notes -` turns the tab off.
 
 ## Folder
 
@@ -170,6 +206,7 @@ slop-writer/
   작업시 필독/
     소설 교정 아티팩트 — 작성 양식.md   how the sheet works · round-trip rules (reference)
     문체 예시포함.md · 문체 6 티 빼기.md  style guides
+    설정집.md          characters · places · terms (Setting notes tab)
     도구/              sheet generation · accept · spelling, etc.
   시험/                maintainer tests
 ```
@@ -180,7 +217,7 @@ slop-writer/
 
 Each time a sheet or edition is generated, the generator runs the page itself (including clicking every button and number) and stops with "don't publish" if anything breaks. If a published page hits an error, a red bar appears at the bottom — pass that text to Claude.
 
-`python3 시험/같은지.py` compares results with the old writing tool and prints "skipped" if the old tool isn't there. `node 시험/누르기.test.js` clicks through the whole sheet in real Chrome (needs puppeteer-core). `node 시험/발행본.test.js` builds and reads an edition. `node 시험/본문화.test.js` runs one round of Write on a blank episode. What each checks: [`시험/리팩토링 기록.md`](시험/리팩토링%20기록.md) (Korean).
+`python3 시험/같은지.py` compares results with the old writing tool and prints "skipped" if the old tool isn't there. `node 시험/누르기.test.js` clicks through the whole sheet in real Chrome (needs puppeteer-core). `node 시험/발행본.test.js` builds and reads an edition. `node 시험/설정집.test.js` adds a setting entry and accepts it. `node 시험/본문화.test.js` runs one round of Write on a blank episode. What each checks: [`시험/리팩토링 기록.md`](시험/리팩토링%20기록.md) (Korean).
 
 ## License
 

@@ -50,7 +50,8 @@ def main():
     ap.add_argument("--state", default="", help="고침을 심을 때 (§8 첫 다리)")
     ap.add_argument("--no-confirm", action="store_true", help="확정을 건너뛴다")
     ap.add_argument("--no-spell", action="store_true", help="맞춤법 자동 반영을 건너뛴다")
-    ap.add_argument("--notes", default="", help="설정 메모 md — 교정지에 「설정집」 탭으로 싣고 확정도 한다")
+    ap.add_argument("--notes", default="", help="설정 메모 md — 교정지에 「설정집」 탭으로 싣고 확정도 한다. "
+                    "안 주면 「작업시 필독/설정집.md」 가 있을 때 그것, 「-」 면 끈다")
     x = ap.parse_args()
 
     # argparse 는 앞 자리를 탐욕적으로 채운다. 받은 html 없이 원고만 주면
@@ -60,6 +61,7 @@ def main():
         x.html = ""
 
     root = os.getcwd()
+    # --notes 는 그대로 넘긴다. 안 주면 생성기 · 확정이 「작업시 필독/설정집.md」 를 스스로 찾는다.
     files = [unicodedata.normalize("NFC", f) for f in x.files]
     t = lambda name: os.path.join(HERE, name)
 

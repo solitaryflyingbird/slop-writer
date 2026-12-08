@@ -28,7 +28,7 @@
 import argparse, json, os, re, shutil, sys, unicodedata
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from 공통 import BREAK
-from 원고 import SEP, beat_table_path, dig, ep_key, is_end, nchar, note_blocks, paras, read, read_ep
+from 원고 import SEP, beat_table_path, dig, ep_key, is_end, nchar, note_blocks, notes_arg, paras, read, read_ep
 from 원고 import BEAT_TABLE, auto_beats, manual_beats  # noqa: F401  옛 판에서 이 모듈로 가져다 쓰던 이름
 
 
@@ -108,7 +108,7 @@ def drop_loose_breaks(out):
 def plan_notes(e, live, notes):
     """설정집 탭: 원고가 아니라 설정 메모다. 머리말·구분선이 없다 (2026-10-19)."""
     if not notes:
-        sys.exit("설정집 탭에 표시가 있는데 --notes 로 설정 메모 md 를 주지 않았다.")
+        sys.exit("설정집 탭에 표시가 있는데 설정 메모 md 가 없다 (--notes 를 주거나 「작업시 필독/설정집.md」 를 둔다).")
     path = unicodedata.normalize("NFC", notes)
     blocks = note_blocks(read(path))
     flat = [p for b in e["beats"] for p in b["ps"]]
@@ -227,7 +227,7 @@ def main():
     ap.add_argument("files", nargs="+", help="원고 md")
     ap.add_argument("--trash", default="쓰레기통", help="고치기 전 한 벌을 둘 곳")
     ap.add_argument("--dry", action="store_true", help="쓰지 않고 무엇이 바뀌는지만 본다")
-    ap.add_argument("--notes", default="", help="설정 메모 md — 설정집 탭의 표시를 여기에 넣는다")
+    ap.add_argument("--notes", default="", help="설정 메모 md — 설정집 탭의 표시를 여기에 넣는다. 안 주면 「작업시 필독/설정집.md」")
     x = ap.parse_args()
 
     eps, st, stamp = load(x.html)
@@ -240,6 +240,7 @@ def main():
     for f in x.files:                         # 화 번호로 md 를 짝짓는다
         num, letter, _, _ = read_ep(f)
         byname[ep_key(num, letter)] = unicodedata.normalize("NFC", f)
+    x.notes = notes_arg(x.notes)
     plans, kept = make_plans(eps, live, byname, x.notes)
 
     write_plans(plans, x.trash, stamp, x.dry)

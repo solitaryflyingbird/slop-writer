@@ -24,7 +24,7 @@ import argparse, glob, hashlib, json, os, re, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from 공통 import BREAK
 # 옛 판에서 이 모듈을 불러 쓰던 쪽이 그대로 돌게 이름을 다시 내보낸다.
-from 원고 import (BEAT_TABLE, IMG_RE, NOTE_KEY, NOTE_LIMIT, apply_beat_table, auto_beats,  # noqa: F401
+from 원고 import (BEAT_TABLE, IMG_RE, NOTE_KEY, NOTE_LIMIT, apply_beat_table, auto_beats, notes_arg,  # noqa: F401
                   ep_key, half_tab, manual_beats, nchar, next_tab, note_beats, note_blocks, number,
                   parse_beats_file, read, read_ep, show, show_title, tab_of)
 
@@ -241,18 +241,23 @@ def set_types(tpl, types):
     """문서의 타입 정의가 틀의 기본값과 다를 때만 LV 를 갈아 끼운다(같으면 틀 그대로 — 바이트도 같다)."""
     if types is None or types == template_types(tpl):
         return tpl
-    body = ",\n".join("  " + json.dumps(t, ensure_ascii=False) for t in types)
+    body = ",\n".join("  " + js(t) for t in types)
     return LV_RE.sub(lambda m: "const LV = [null,\n" + body + "];\n", tpl, count=1)
+
+
+def js(o):
+    """<script> 안에 넣을 JSON. 원고 · 설정집에 「</script>」 가 있어도 스크립트가 끊기지 않게 「</」 를 「<\\/」 로 (2026-12-07)."""
+    return json.dumps(o, ensure_ascii=False).replace("</", "<\\/")
 
 
 def fill(tpl, title, sub, code, eps, style, hid=()):
     return (tpl.replace("%TITLE%", title)
                .replace("%SUB%", sub)
                .replace("%STAMP%", code)
-               .replace("%EPS%", json.dumps(eps, ensure_ascii=False))
-               .replace("%STYLE%", json.dumps(read_style(style), ensure_ascii=False))
-               .replace("%IMGS%", json.dumps(collect_imgs(eps), ensure_ascii=False))
-               .replace("%HIDDEN%", json.dumps(list(hid), ensure_ascii=False)))
+               .replace("%EPS%", js(eps))
+               .replace("%STYLE%", js(read_style(style)))
+               .replace("%IMGS%", js(collect_imgs(eps)))
+               .replace("%HIDDEN%", js(list(hid))))
 
 
 def seed_state(path, eps):
@@ -271,7 +276,7 @@ def seed_state(path, eps):
     drop = len(raw) - len(keep)
     print("  표시 %d개를 심었다%s — %s"
           % (len(keep), " (원문 그대로인 %d개는 걸렀다)" % drop if drop else "", path))
-    return json.dumps(keep, ensure_ascii=False)
+    return js(keep)
 
 
 def self_embed(tpl, seed):
@@ -339,7 +344,8 @@ def main():
                     help="교정지에 미리 심을 표시(JSON). 문체 수정 결과를 "
                          "고침 칸에 돌려줄 때 쓴다")
     ap.add_argument("--notes", default="",
-                    help="설정 메모 md. 주면 「설정집」 탭이 맨 끝에 서고, 원고처럼 고쳐 확정한다")
+                    help="설정 메모 md. 「설정집」 탭이 맨 끝에 서고, 원고처럼 고쳐 확정한다. "
+                         "안 주면 「작업시 필독/설정집.md」 가 있을 때 그것, 「-」 면 싣지 않는다")
     ap.add_argument("--hide", default=None,
                     help="교정지에서 숨길 화 번호 (예: 1-4,7). 원고는 그대로 두고 탭만 뺀다. "
                          "안 주면 「작업시 필독/교정지 숨김.txt」 를 읽는다")
@@ -348,6 +354,7 @@ def main():
     manual = {int(re.search(r"\d+", k).group(0)): parse_beats_file(v)
               for k, v in (spec.split("=", 1) for spec in x.beats)}
 
+    x.notes = notes_arg(x.notes)
     eps = build_eps(x.files, manual, x.summary, x.notes, hidden)
     code, sub = stamp(eps)
     sub = x.sub or sub

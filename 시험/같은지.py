@@ -255,6 +255,11 @@ DECISIONS = [
     # 생성기는 그대로다 — 틀만 통째로 새 판 것을 쓴다. 틀 안의 동작은 시험/언어.test.js 가 본다.
     ("교정지틀.html", None, None),
     ("대조본틀.html", None, None),
+    # 2026-12-07 설정집(D · B): --notes 를 안 주면 「작업시 필독/설정집.md」 가 있을 때 그것을 싣고 확정한다(「-」 면 끈다).
+    # 시험 폴더엔 그 파일을 안 넣으므로(build) 결과는 같고, 한바퀴 도움말 문구만 바뀐다. 동작은 시험/설정집.test.js 가 본다.
+    ("한바퀴.py",
+     'help="설정 메모 md — 교정지에 「설정집」 탭으로 싣고 확정도 한다")',
+     'help="설정 메모 md — 교정지에 「설정집」 탭으로 싣고 확정도 한다. "\n                    "안 주면 「작업시 필독/설정집.md」 가 있을 때 그것, 「-」 면 끈다")'),
 ]
 
 
@@ -277,7 +282,8 @@ def build(root, tools):
     shutil.copytree(os.path.join(HERE, "재료"), root)
     os.makedirs(os.path.join(root, "작업시 필독"))
     for f in sorted(os.listdir(GUIDE)):
-        if f.endswith(".md"):
+        # 설정집.md 는 작품 것이다 — 저장소에서 새화.py 를 한 번 돌려 생겼어도 견주기에 끼우지 않는다(새 도구만 탭을 세우므로)
+        if f.endswith(".md") and f != "설정집.md":
             shutil.copy2(os.path.join(GUIDE, f), os.path.join(root, "작업시 필독", f))
     shutil.copytree(tools, os.path.join(root, T), ignore=shutil.ignore_patterns("__pycache__"))
 

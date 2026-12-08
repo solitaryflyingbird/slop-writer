@@ -217,6 +217,18 @@ button:disabled{opacity:.45;cursor:default}
 .body p:last-child{margin-bottom:0}
 /* 설정집 탭. 목록 한 줄 한 줄이 덩이 안의 줄바꿈이라 살려서 보인다 (2026-10-19). */
 #doc.notes .body p{white-space:pre-line;font-size:.86rem;line-height:1.75}
+/* 설정집 「＋ 항목 추가」 (2026-12-07). 새 항목은 그 분류 마지막 칸의 고친 본문 끝에 붙는다 */
+.nadd{margin:1.2rem 0 2rem;padding:.9rem 1rem;border:1px dashed var(--rule);border-radius:.3rem;display:grid;gap:.45rem}
+.nadd h3{margin:0;font-size:.9rem}
+.nadd label{font-size:.76rem;color:var(--dim)}
+.nadd input:not([type=checkbox]){font:inherit;font-size:.86rem;width:100%;box-sizing:border-box;background:var(--paper);
+  color:var(--ink);border:1px solid var(--rule);border-radius:.2rem;padding:.35rem .5rem}
+.nadd input:focus{outline:none;border-color:var(--accent)}
+.nadd .nchk{display:flex;gap:.4rem;align-items:center;color:var(--ink)}
+.nadd textarea{min-height:6rem}
+.nadd .nhint{margin:0;font-size:.76rem;color:var(--faint)}
+.nadd .row{justify-content:flex-end}
+.nadd > button{justify-self:start}
 .body p.br{text-align:center;letter-spacing:.55em;color:var(--faint);margin:1.3rem 0}
 /* 삽화. 원고의 「![설명](경로)」 한 줄이 그림 한 장이 된다. 그림 자체는 생성기가 박아 둔다. */
 .body figure.ill{margin:1.1rem 0}
@@ -473,6 +485,7 @@ ko: {
   "ep.n": "{0}화", "ep.after": "{0}화 이후", "tab.notes": "설정집", "tab.nextEp": "다음편", "tab.nextCh": "다음화",
   "tab.big": " (큰그림)", "tab.hid": "숨김 {0}", "tab.hid.t": "숨긴 화 — 눌러서 꺼내기",
   "empty": "아직 실린 화가 없다.", "notes.nosum": "설정집은 요약이 없다. 교정 보기에서 칸을 열어 고친다.",
+  "notes.add": "＋ 항목 추가", "notes.hint": "새 인물 · 장소 · 용어를 적으면 그 분류 맨 뒤에 붙습니다. 확정하면 설정집.md 에 들어갑니다.", "notes.addh": "새 항목", "notes.cat": "분류", "notes.cats": "등장인물|장소 · 세계|용어", "notes.name": "이름", "notes.kw": "키워드", "notes.kw.ph": "별칭 · 호칭을 쉼표로 (비우면 이름)", "notes.always": "항상 넣기 — 고치는 비트에 이 말이 없어도 클로드가 읽습니다", "notes.body": "본문", "notes.put": "항목 넣기", "notes.needCat": "분류를 적어 주세요.", "notes.needName": "이름을 적어 주세요.", "notes.needBody": "본문을 적어 주세요.", "notes.blocked": "{0}번 칸에 지침 · 삭제 · 문체 · 요청 표시가 있어 붙일 수 없습니다. 그 표시를 먼저 지워 주세요.", "notes.done": "{0}번 칸에 붙였습니다. 확정으로 보내면 설정집.md 에 들어갑니다.", "notes.empty": "설정집.md 가 비어 있습니다. 클로드에게 「설정집 틀 만들어 줘」라고 하면(새화.py 와 같은 틀) 항목을 더할 수 있습니다.",
   "ask.sumAgain": "본문으로 요약 다시 만들기", "ask.sum": "본문으로 요약 만들기", "ask.body": "요약으로 본문 만들기",
   "ask.sum.t": "보내면 본문을 읽고 요약을 만듭니다.", "ask.body.t": "보내면 요약을 읽고 본문 비트를 만듭니다.",
   "sum.none": "이 화는 아직 요약이 없다.", "sum.nobody": " 본문도 없다.", "sum.tap": " 눌러서 적는다.",
@@ -558,6 +571,7 @@ en: {
   "ep.n": "Ep. {0}", "ep.after": "Ep. {0}+", "tab.notes": "Setting notes", "tab.nextEp": "Next", "tab.nextCh": "Next ep.",
   "tab.big": " (big picture)", "tab.hid": "Hidden {0}", "tab.hid.t": "Hidden episodes — tap to bring back",
   "empty": "No episodes yet.", "notes.nosum": "Setting notes have no summary. Open the boxes in Edit view to change them.",
+  "notes.add": "+ Add entry", "notes.hint": "A new character, place or term is added after the last entry in its category. Accept it and it goes into 설정집.md.", "notes.addh": "New entry", "notes.cat": "Category", "notes.cats": "Characters|Places · world|Terms", "notes.name": "Name", "notes.kw": "Keywords", "notes.kw.ph": "Aliases · forms of address, comma-separated (empty = the name)", "notes.always": "Always include — Claude reads it even if the beat being edited doesn't mention it", "notes.body": "Text", "notes.put": "Add entry", "notes.needCat": "Please enter a category.", "notes.needName": "Please enter a name.", "notes.needBody": "Please write the text.", "notes.blocked": "Box {0} has a note, delete, style or request mark, so the entry can't be added there. Clear that mark first.", "notes.done": "Added to box {0}. Send with Accept and it goes into 설정집.md.", "notes.empty": "설정집.md is empty. Ask Claude to \"make the setting notes template\" (the same one 새화.py makes) and you can add entries.",
   "ask.sumAgain": "Remake summary from text", "ask.sum": "Make summary from text", "ask.body": "Make text from summary",
   "ask.sum.t": "When sent, Claude reads the text and makes a summary.", "ask.body.t": "When sent, Claude reads the summary and makes text beats.",
   "sum.none": "This episode has no summary yet.", "sum.nobody": " No text either.", "sum.tap": " Tap to write one.",
@@ -643,6 +657,7 @@ ja: {
   "ep.n": "{0}話", "ep.after": "{0}話以降", "tab.notes": "設定集", "tab.nextEp": "次話", "tab.nextCh": "次の話",
   "tab.big": " (全体像)", "tab.hid": "隠し {0}", "tab.hid.t": "隠した話 — 押して戻す",
   "empty": "まだ載っている話がありません。", "notes.nosum": "設定集には要約がありません。校正表示で欄を開いて直します。",
+  "notes.add": "＋ 項目を追加", "notes.hint": "新しい人物・場所・用語を書くと、その分類の最後に付きます。確定すると 설정집.md に入ります。", "notes.addh": "新しい項目", "notes.cat": "分類", "notes.cats": "登場人物|場所・世界|用語", "notes.name": "名前", "notes.kw": "キーワード", "notes.kw.ph": "別名・呼び方をカンマで（空なら名前）", "notes.always": "常に入れる — 直すビートにこの語がなくても Claude が読みます", "notes.body": "本文", "notes.put": "項目を入れる", "notes.needCat": "分類を書いてください。", "notes.needName": "名前を書いてください。", "notes.needBody": "本文を書いてください。", "notes.blocked": "{0}番の欄に指示・削除・文体・依頼の印があるため付けられません。先にその印を消してください。", "notes.done": "{0}番の欄に付けました。確定で送ると 설정집.md に入ります。", "notes.empty": "설정집.md が空です。Claude に「設定集のひな形を作って」と頼めば(새화.py と同じひな形)項目を足せます。",
   "ask.sumAgain": "本文から要約を作り直す", "ask.sum": "本文から要約を作る", "ask.body": "要約から本文を作る",
   "ask.sum.t": "送ると本文を読んで要約を作ります。", "ask.body.t": "送ると要約を読んで本文のビートを作ります。",
   "sum.none": "この話にはまだ要約がありません。", "sum.nobody": " 本文もありません。", "sum.tap": " 押して書きます。",
@@ -728,6 +743,7 @@ zh: {
   "ep.n": "第{0}话", "ep.after": "第{0}话以后", "tab.notes": "设定集", "tab.nextEp": "下一篇", "tab.nextCh": "下一话",
   "tab.big": "（大框架）", "tab.hid": "隐藏 {0}", "tab.hid.t": "隐藏的话 — 点击取出",
   "empty": "还没有载入任何一话。", "notes.nosum": "设定集没有摘要。请在校对视图里打开栏目修改。",
+  "notes.add": "＋ 添加条目", "notes.hint": "写下新的人物、地点或术语，会加到该分类的最后。确定后写入 설정집.md。", "notes.addh": "新条目", "notes.cat": "分类", "notes.cats": "人物|地点 · 世界|术语", "notes.name": "名称", "notes.kw": "关键词", "notes.kw.ph": "别名、称呼，用逗号分隔（留空则用名称）", "notes.always": "总是加入 — 即使要改的片段里没有这个词，Claude 也会读", "notes.body": "正文", "notes.put": "加入条目", "notes.needCat": "请填写分类。", "notes.needName": "请填写名称。", "notes.needBody": "请填写正文。", "notes.blocked": "第 {0} 栏有指示、删除、文风或请求标记，无法加入。请先清除该标记。", "notes.done": "已加到第 {0} 栏。用“确定”发送后写入 설정집.md。", "notes.empty": "설정집.md 是空的。请让 Claude“生成设定集模板”（与 새화.py 相同的模板），之后就能添加条目。",
   "ask.sumAgain": "用正文重新生成摘要", "ask.sum": "用正文生成摘要", "ask.body": "用摘要生成正文",
   "ask.sum.t": "发送后会读正文并生成摘要。", "ask.body.t": "发送后会读摘要并生成正文片段。",
   "sum.none": "这一话还没有摘要。", "sum.nobody": "也没有正文。", "sum.tap": "点击来写。",
@@ -1360,6 +1376,13 @@ function render(){
     return;
   }
 
+  // 설정집 파일이 비었으면 항목을 붙일 칸이 없다 — 본문화 화면 대신 틀 만드는 길을 알린다 (2026-12-07)
+  if (E.notes && !E.beats.length) {
+    doc.innerHTML = '<p class="hollow">' + t("notes.empty") + '</p>';
+    paint();
+    return;
+  }
+
   // 요약만 있고 본문이 아직 없는 화. 빈 화면 대신 어디로 가야 하는지 알려 준다.
   if (!E.beats.length) {
     const hasSum = !!(E.sum && E.sum.length);
@@ -1590,7 +1613,91 @@ function render(){
     }
     doc.appendChild(el);
   });
+  if (E.notes && !reading()) doc.appendChild(noteAdder(E));
   paint();
+}
+
+// ── 설정집 「＋ 항목 추가」 (2026-12-07) ───────────────────────────
+// 새 항목은 그 분류의 마지막 문단 바로 뒤(그 칸의 고친 본문)에 끼운다. 확정은 칸 고침과 같은 길로 설정집.md 에 쓴다.
+// 없는 분류면 맨 끝 칸에 「## 분류」 째로 붙인다. 폼 값은 STATE 가 아니다 — 보내지 않는다.
+let NADD = null;
+// 설정집 칸을 문단 단위로 걷는다(지금 보이는 글 — 고친 본문이 있으면 그쪽).
+// pos[분류] = 그 분류에 속한 마지막 문단 [칸, 문단]. cats = 아래에 ### 항목이 있는 ## 만(「### 없는 ## 절」은 항목 하나라 분류가 아니다).
+function noteWalk(E){
+  const all = E.beats.map(b => { const s = S(b.id); return s.fix.trim() ? s.fix.trim().split(/\n\s*\n/) : b.ps.slice(); });
+  const pos = {}, has = {};
+  let c = "";
+  all.forEach((ps, i) => ps.forEach((p, j) => {
+    const h = p.split("\n")[0], m = /^##(?!#)\s*(.+)/.exec(h);
+    if (m) c = m[1].trim();
+    else if (c && /^###(?!#)/.test(h)) has[c] = true;
+    if (c) pos[c] = [i, j];
+  }));
+  return { all, pos, cats: Object.keys(pos).filter(k => has[k]) };
+}
+const oneLine = v => String(v || "").replace(/[#\r\n]/g, " ").replace(/\s+/g, " ").trim();
+function noteItem(v){
+  const kw = String(v.kw || "").split(/[,，、]/).map(x => oneLine(x)).filter(Boolean).join(", ");
+  const meta = [kw && "키워드: " + kw, v.always && "항상: 예"].filter(Boolean).join(" · ");
+  // 본문 속 「#」 줄(## · ### · ##x …)은 항목을 쪼갠다 — 본문 제목은 #### 로 낮춘다
+  const body = String(v.body || "").replace(/\r/g, "").replace(/^#+[ \t]*/gm, "#### ").replace(/\n{3,}/g, "\n\n").trim();
+  return "### " + oneLine(v.name) + (meta ? "\n" + meta : "") + "\n\n" + body;
+}
+function addNote(E){
+  const v = NADD, cat = oneLine(v.cat);
+  if (!cat) return toast(t("notes.needCat"), true);
+  if (!oneLine(v.name)) return toast(t("notes.needName"), true);
+  if (!String(v.body || "").trim()) return toast(t("notes.needBody"), true);
+  // 있는 분류면 그 분류 마지막 문단 바로 뒤(다음 ## 앞), 없는 분류면 맨 끝 칸 끝에 「## 분류」 째로
+  const w = noteWalk(E), at = w.pos[cat];
+  const i = at ? at[0] : E.beats.length - 1;
+  const j = at ? at[1] : w.all[i].length - 1;
+  const b = E.beats[i], s = S(b.id);
+  const no = String(i + 1).padStart(2, "0");
+  // 지침 · 삭제 · 문체 · 요청 · 제안이 걸린 칸은 고친 본문이 확정되지 않거나 덮인다
+  if (s.cut || s.memo.trim() || s.styl || askOf(s) || (s.sug && s.sug.length)) return toast(t("notes.blocked", no), true);
+  const ps = w.all[i];
+  ps.splice(j + 1, 0, ...(at ? [] : ["## " + cat]), ...noteItem(v).split(/\n\s*\n/));
+  s.fix = ps.join("\n\n");
+  s.sent = false; NADD = null; save(); render();
+  toast(t("notes.done", no));
+  const el = document.querySelectorAll("#doc .beat")[i];
+  if (el && el.scrollIntoView) el.scrollIntoView({ block: "center" });
+}
+function noteAdder(E){
+  const w = document.createElement("section");
+  w.className = "nadd";
+  if (!NADD) {
+    w.innerHTML = '<button data-a="nadd">' + t("notes.add") + '</button><p class="nhint">' + t("notes.hint") + '</p>';
+    w.querySelector("button").addEventListener("click", () => {
+      const cs = noteWalk(E).cats;
+      NADD = { cat: cs[cs.length - 1] || t("notes.cats").split("|")[0], name: "", kw: "", always: false, body: "" };
+      render();
+      const f = document.getElementById("nname");
+      if (f) f.focus();
+    });
+    return w;
+  }
+  const opts = [...new Set([...noteWalk(E).cats, ...t("notes.cats").split("|")])];
+  w.innerHTML = '<h3>' + t("notes.addh") + '</h3>' +
+    '<label for="ncat">' + t("notes.cat") + '</label><input id="ncat" list="ncats" autocomplete="off">' +
+    '<datalist id="ncats">' + opts.map(o => '<option value="' + esc(o).replace(/"/g, "&quot;") + '">').join("") + '</datalist>' +
+    '<label for="nname">' + t("notes.name") + '</label><input id="nname" autocomplete="off">' +
+    '<label for="nkw">' + t("notes.kw") + '</label><input id="nkw" autocomplete="off">' +
+    '<label class="nchk"><input type="checkbox" id="nalw">' + t("notes.always") + '</label>' +
+    '<label for="nbody">' + t("notes.body") + '</label><textarea id="nbody"></textarea>' +
+    '<div class="row"><button data-a="ncancel">' + t("gcancel") + '</button><button class="solid" data-a="nput">' + t("notes.put") + '</button></div>';
+  const q = id => w.querySelector("#" + id);
+  q("nkw").placeholder = t("notes.kw.ph");
+  [["ncat", "cat"], ["nname", "name"], ["nkw", "kw"], ["nbody", "body"]].forEach(([id, k]) => {
+    q(id).value = NADD[k];
+    q(id).addEventListener("input", e => { NADD[k] = e.target.value; });
+  });
+  q("nalw").checked = !!NADD.always;
+  q("nalw").addEventListener("change", e => { NADD.always = e.target.checked; });
+  w.querySelector('[data-a="ncancel"]').addEventListener("click", () => { NADD = null; render(); });
+  w.querySelector('[data-a="nput"]').addEventListener("click", () => addNote(E));
+  return w;
 }
 
 function paint(){

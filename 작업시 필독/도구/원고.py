@@ -228,6 +228,32 @@ def apply_beat_table(path, bs):
 # ── 설정 메모(설정집 탭) ─────────────────────────────────────
 NOTE_KEY = "set"        # 설정 탭의 열쇠. 비트 id 는 eset-b01 처럼 나온다
 NOTE_LIMIT = 1800       # 한 칸이 이보다 길면 빈 줄 경계에서 나눈다
+NOTES_PATH = "작업시 필독/설정집.md"   # 이 파일이 있으면 --notes 를 안 줘도 설정집 탭이 선다 (2026-12-07)
+NOTES_TEMPLATE = """# 설정집
+
+> 이 작품의 인물 · 장소 · 용어. 교정지 「설정집」 탭 맨 아래 「＋ 항목 추가」로 넣고, 확정하면 여기에 적힌다.
+> 클로드는 고치는 비트 근처에 키워드가 나오는 항목과 「항상: 예」 항목을 챙겨 읽는다.
+"""
+
+
+def notes_arg(given):
+    """--notes 값. 안 줬으면 설정집.md 가 있을 때 그것, 「-」 면 끈다 (2026-12-07)."""
+    if given == "-":
+        return ""
+    if given:
+        return given
+    return NOTES_PATH if os.path.exists(NOTES_PATH) else ""
+
+
+def make_notes():
+    """설정집.md 틀 — 없거나 비었을 때만 만든다. 만들었으면 True.
+    빈 파일이면 칸이 하나도 안 서서 「＋ 항목 추가」가 붙을 칸이 없다."""
+    if os.path.exists(NOTES_PATH) and open(NOTES_PATH, encoding="utf-8").read().strip():
+        return False
+    os.makedirs(os.path.dirname(NOTES_PATH), exist_ok=True)
+    with open(NOTES_PATH, "w", encoding="utf-8") as f:
+        f.write(NOTES_TEMPLATE)
+    return True
 
 
 def note_blocks(text):

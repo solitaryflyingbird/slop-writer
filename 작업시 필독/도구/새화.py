@@ -5,11 +5,12 @@
 
 머리말 구분선까지 맞춘 빈 원고다. 교정지에 실으면 「아직 본문이 없다」 화면과
 본문화 단추가 뜬다. 같은 번호 원고가 이미 있으면 만들지 않는다.
+「작업시 필독/설정집.md」 가 없으면 빈 틀도 같이 만든다(2026-12-07) — 교정지에 설정집 탭이 늘 선다.
 """
 import argparse, glob, os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from 원고 import EP_NUM, SEP
+from 원고 import EP_NUM, NOTES_PATH, SEP, make_notes
 
 
 def main():
@@ -30,6 +31,8 @@ def main():
     head = "# %d화 — %s\n\n> %s" % (x.num, title, x.memo.strip() or "메모 — 교정지에 실리지 않는다.")
     open(path, "w", encoding="utf-8").write(head + SEP)
     print("새 화: %s" % path)
+    if make_notes():
+        print("설정집 틀: %s — 교정지 「설정집」 탭에서 항목을 더한다" % NOTES_PATH)
 
 
 if __name__ == "__main__":
